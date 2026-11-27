@@ -513,4 +513,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthDec => 'Dec';
+
+  @override
+  String get startupLoadingTitle => 'Starting Hifaz Tracker';
+
+  @override
+  String get startupLoadingMessage => 'Loading your local app data.';
+
+  @override
+  String get startupErrorTitle => 'Could not start the app';
+
+  @override
+  String get startupErrorPreferences =>
+      'Could not load app preferences. Your saved data has not been changed.';
+
+  @override
+  String get startupErrorProfile =>
+      'Could not load the Hafiz profile. Your saved data has not been changed.';
+
+  @override
+  String get startupErrorDatabase =>
+      'Could not open local app data. Existing database records have not been changed.';
+
+  @override
+  String get startupErrorStudents =>
+      'Could not load the student list. Existing records have not been changed.';
+
+  @override
+  String get startupErrorGeneric =>
+      'Could not finish starting the app. Your saved data has not been changed.';
+
+  @override
+  String get startupRetry => 'Retry';
 }

@@ -1003,6 +1003,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dec'**
   String get monthDec;
+
+  /// No description provided for @startupLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Hifaz Tracker'**
+  String get startupLoadingTitle;
+
+  /// No description provided for @startupLoadingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your local app data.'**
+  String get startupLoadingMessage;
+
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the app'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load app preferences. Your saved data has not been changed.'**
+  String get startupErrorPreferences;
+
+  /// No description provided for @startupErrorProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the Hafiz profile. Your saved data has not been changed.'**
+  String get startupErrorProfile;
+
+  /// No description provided for @startupErrorDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open local app data. Existing database records have not been changed.'**
+  String get startupErrorDatabase;
+
+  /// No description provided for @startupErrorStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the student list. Existing records have not been changed.'**
+  String get startupErrorStudents;
+
+  /// No description provided for @startupErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish starting the app. Your saved data has not been changed.'**
+  String get startupErrorGeneric;
+
+  /// No description provided for @startupRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get startupRetry;
 }
 
 class _AppLocalizationsDelegate

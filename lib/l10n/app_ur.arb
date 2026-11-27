@@ -150,5 +150,14 @@
   "monthSep": "ستمبر",
   "monthOct": "اکتوبر",
   "monthNov": "نومبر",
-  "monthDec": "دسمبر"
+  "monthDec": "دسمبر",
+  "startupLoadingTitle": "حفاظ ٹریکر شروع ہو رہا ہے",
+  "startupLoadingMessage": "آپ کا مقامی ایپ ڈیٹا لوڈ ہو رہا ہے۔",
+  "startupErrorTitle": "ایپ شروع نہیں ہو سکی",
+  "startupErrorPreferences": "ایپ کی ترجیحات لوڈ نہیں ہو سکیں۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔",
+  "startupErrorProfile": "حافظ کی پروفائل لوڈ نہیں ہو سکی۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔",
+  "startupErrorDatabase": "مقامی ایپ ڈیٹا نہیں کھل سکا۔ موجودہ ڈیٹا بیس ریکارڈز تبدیل نہیں کیے گئے۔",
+  "startupErrorStudents": "طلبہ کی فہرست لوڈ نہیں ہو سکی۔ موجودہ ریکارڈز تبدیل نہیں کیے گئے۔",
+  "startupErrorGeneric": "ایپ مکمل طور پر شروع نہیں ہو سکی۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔",
+  "startupRetry": "دوبارہ کوشش"
 }

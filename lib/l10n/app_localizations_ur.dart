@@ -506,4 +506,36 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get monthDec => 'دسمبر';
+
+  @override
+  String get startupLoadingTitle => 'حفاظ ٹریکر شروع ہو رہا ہے';
+
+  @override
+  String get startupLoadingMessage => 'آپ کا مقامی ایپ ڈیٹا لوڈ ہو رہا ہے۔';
+
+  @override
+  String get startupErrorTitle => 'ایپ شروع نہیں ہو سکی';
+
+  @override
+  String get startupErrorPreferences =>
+      'ایپ کی ترجیحات لوڈ نہیں ہو سکیں۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔';
+
+  @override
+  String get startupErrorProfile =>
+      'حافظ کی پروفائل لوڈ نہیں ہو سکی۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔';
+
+  @override
+  String get startupErrorDatabase =>
+      'مقامی ایپ ڈیٹا نہیں کھل سکا۔ موجودہ ڈیٹا بیس ریکارڈز تبدیل نہیں کیے گئے۔';
+
+  @override
+  String get startupErrorStudents =>
+      'طلبہ کی فہرست لوڈ نہیں ہو سکی۔ موجودہ ریکارڈز تبدیل نہیں کیے گئے۔';
+
+  @override
+  String get startupErrorGeneric =>
+      'ایپ مکمل طور پر شروع نہیں ہو سکی۔ آپ کا محفوظ ڈیٹا تبدیل نہیں کیا گیا۔';
+
+  @override
+  String get startupRetry => 'دوبارہ کوشش';
 }

@@ -222,5 +222,14 @@
   "monthSep": "Sep",
   "monthOct": "Oct",
   "monthNov": "Nov",
-  "monthDec": "Dec"
+  "monthDec": "Dec",
+  "startupLoadingTitle": "Starting Hifaz Tracker",
+  "startupLoadingMessage": "Loading your local app data.",
+  "startupErrorTitle": "Could not start the app",
+  "startupErrorPreferences": "Could not load app preferences. Your saved data has not been changed.",
+  "startupErrorProfile": "Could not load the Hafiz profile. Your saved data has not been changed.",
+  "startupErrorDatabase": "Could not open local app data. Existing database records have not been changed.",
+  "startupErrorStudents": "Could not load the student list. Existing records have not been changed.",
+  "startupErrorGeneric": "Could not finish starting the app. Your saved data has not been changed.",
+  "startupRetry": "Retry"
 }
