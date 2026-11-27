@@ -246,6 +246,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ReportBarChart(
           title: 'Paid and Unpaid · recent 12 months',
           entries: ReportChartData.feeMonthComparison(report),
+          responsiveMonthLabels: true,
           categories: const [
             ReportChartCategory.paid,
             ReportChartCategory.unpaid,

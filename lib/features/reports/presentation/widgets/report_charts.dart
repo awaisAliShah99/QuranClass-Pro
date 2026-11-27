@@ -73,12 +73,14 @@ class ReportBarChart extends StatelessWidget {
     required this.title,
     required this.entries,
     required this.categories,
+    this.responsiveMonthLabels = false,
     super.key,
   });
 
   final String title;
   final List<ReportBarEntry> entries;
   final List<ReportChartCategory> categories;
+  final bool responsiveMonthLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +92,12 @@ class ReportBarChart extends StatelessWidget {
           ? const _EmptyChart()
           : LayoutBuilder(
               builder: (context, constraints) {
+                final bottomLabelInterval = responsiveMonthLabels
+                    ? _responsiveMonthLabelInterval(
+                        constraints.maxWidth,
+                        entries.length,
+                      )
+                    : _labelInterval(entries.length);
                 final chartWidth = math.max(
                   constraints.maxWidth,
                   entries.length * (categories.length > 1 ? 28.0 : 44.0),
@@ -184,20 +192,31 @@ class ReportBarChart extends StatelessWidget {
                               bottomTitles: AxisTitles(
                                 sideTitles: SideTitles(
                                   showTitles: true,
-                                  reservedSize: 34,
-                                  interval: _labelInterval(entries.length),
+                                  reservedSize: responsiveMonthLabels ? 38 : 34,
+                                  interval: bottomLabelInterval,
                                   getTitlesWidget: (value, meta) {
                                     final index = value.toInt();
                                     if (index < 0 || index >= entries.length) {
                                       return const SizedBox.shrink();
                                     }
+                                    if (responsiveMonthLabels &&
+                                        index % bottomLabelInterval.toInt() !=
+                                            0) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final label = responsiveMonthLabels
+                                        ? entries[index].label.split(' ').first
+                                        : entries[index].label;
                                     return Padding(
                                       padding: const EdgeInsets.only(top: 6),
                                       child: Text(
-                                        entries[index].label,
+                                        label,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall,
+                                        style: responsiveMonthLabels
+                                            ? theme.textTheme.labelSmall
+                                                  ?.copyWith(fontSize: 10)
+                                            : theme.textTheme.labelSmall,
                                       ),
                                     );
                                   },
@@ -417,3 +436,12 @@ String _categoryLabel(ReportChartCategory category) => switch (category) {
 
 double _labelInterval(int length) =>
     math.max(1, (length / 7).ceil()).toDouble();
+
+double _responsiveMonthLabelInterval(double availableWidth, int length) {
+  const minimumLabelSpacing = 32.0;
+  final maximumVisibleLabels = math.max(
+    1,
+    (availableWidth / minimumLabelSpacing).floor(),
+  );
+  return math.max(1, (length / maximumVisibleLabels).ceil()).toDouble();
+}

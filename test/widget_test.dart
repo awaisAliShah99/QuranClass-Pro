@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:hifaz_tracker/app/app.dart';
 import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_controller.dart';
@@ -327,6 +328,80 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No chart data for this period.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fee chart adapts month labels to available width', (
+    tester,
+  ) async {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final entries = [
+      for (final month in months)
+        ReportBarEntry(
+          label: '$month 26',
+          hasData: true,
+          values: const {
+            ReportChartCategory.paid: 1,
+            ReportChartCategory.unpaid: 1,
+          },
+        ),
+    ];
+
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pumpFeeChart() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReportBarChart(
+              title: 'Paid and Unpaid · recent 12 months',
+              entries: entries,
+              categories: const [
+                ReportChartCategory.paid,
+                ReportChartCategory.unpaid,
+              ],
+              responsiveMonthLabels: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpFeeChart();
+    for (final month in ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov']) {
+      expect(find.text(month), findsOneWidget);
+    }
+    expect(find.text('Feb'), findsNothing);
+
+    final narrowChart = tester.widget<BarChart>(find.byType(BarChart));
+    expect(narrowChart.data.barGroups, hasLength(12));
+    expect(
+      narrowChart.data.barGroups.every((group) => group.barRods.length == 2),
+      isTrue,
+    );
+
+    tester.view.physicalSize = const Size(600, 640);
+    await pumpFeeChart();
+    for (final month in months) {
+      expect(find.text(month), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
