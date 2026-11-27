@@ -54,10 +54,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final previousButton = IconButton(
                   key: const ValueKey('attendancePreviousDateButton'),
                   tooltip: localizations.previousDay,
                   onPressed: () => _changeDate(
@@ -65,14 +64,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     selectedDate.subtract(const Duration(days: 1)),
                   ),
                   icon: const Icon(Icons.chevron_left),
-                ),
-                OutlinedButton.icon(
+                );
+                final dateButton = OutlinedButton.icon(
                   key: const ValueKey('attendanceDateButton'),
                   onPressed: () => _pickDate(attendanceController),
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(dateLabel),
-                ),
-                IconButton(
+                  label: Text(dateLabel, textAlign: TextAlign.center),
+                );
+                final nextButton = IconButton(
                   key: const ValueKey('attendanceNextDateButton'),
                   tooltip: localizations.nextDay,
                   onPressed: selectedDate.isBefore(today)
@@ -82,8 +81,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         )
                       : null,
                   icon: const Icon(Icons.chevron_right),
-                ),
-              ],
+                );
+
+                if (constraints.maxWidth < 360) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth,
+                        ),
+                        child: dateButton,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          previousButton,
+                          const SizedBox(width: 8),
+                          nextButton,
+                        ],
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [previousButton, dateButton, nextButton],
+                );
+              },
             ),
             const SizedBox(height: 12),
             if (attendanceController.errorMessage != null) ...[
@@ -269,9 +294,11 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(localizations.studentAttendanceHistory(widget.student.name)),
-      content: SizedBox(
-        width: 360,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
         child: FutureBuilder<List<Attendance>>(
           future: _history,
           builder: (context, snapshot) {
@@ -288,24 +315,26 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
             if (records.isEmpty) {
               return Text(localizations.noAttendanceHistoryYet);
             }
-            return SizedBox(
-              height: 280,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: records.length,
-                itemBuilder: (context, index) {
-                  final record = records[index];
-                  final dateLabel = MaterialLocalizations.of(context)
-                      .formatMediumDate(record.date);
-                  return ListTile(
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final record in records)
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(dateLabel),
-                    trailing: Text(
-                      _historyStatusLabel(localizations, record.status),
+                    title: Text(
+                      MaterialLocalizations.of(context)
+                          .formatMediumDate(record.date),
                     ),
-                  );
-                },
-              ),
+                    trailing: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Text(
+                        _historyStatusLabel(localizations, record.status),
+                        textAlign: TextAlign.end,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+              ],
             );
           },
         ),

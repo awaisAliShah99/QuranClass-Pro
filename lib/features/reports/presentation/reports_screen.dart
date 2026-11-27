@@ -164,10 +164,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: localizations.attendancePercentageLast12Months,
           entries: ReportChartData.individualAttendanceTrend(
             report,
-            formatMonth: (month) => _localizedMonthLabel(
-              localizations,
-              month,
-            ),
+            formatMonth: (month) => _localizedMonthLabel(localizations, month),
           ),
         ),
         const SizedBox(height: 12),
@@ -222,10 +219,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: localizations.classAttendanceTrendLast12Months,
           entries: ReportChartData.classAttendanceTrend(
             report,
-            formatMonth: (month) => _localizedMonthLabel(
-              localizations,
-              month,
-            ),
+            formatMonth: (month) => _localizedMonthLabel(localizations, month),
           ),
         ),
         const SizedBox(height: 12),
@@ -276,10 +270,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: localizations.paidUnpaidRecent12Months,
           entries: ReportChartData.feeMonthComparison(
             report,
-            formatMonth: (month) => _localizedMonthLabel(
-              localizations,
-              month,
-            ),
+            formatMonth: (month) => _localizedMonthLabel(localizations, month),
           ),
           responsiveMonthLabels: true,
           categories: const [
@@ -465,12 +456,21 @@ class _MonthSelector extends StatelessWidget {
         if (constraints.maxWidth < 360) {
           return Column(
             children: [
-              monthButton,
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                child: monthButton,
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   previousButton,
-                  Text(localizations.changeMonth),
+                  Flexible(
+                    child: Text(
+                      localizations.changeMonth,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   nextButton,
                 ],
               ),
@@ -516,31 +516,46 @@ class _StatisticCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final (label, value) in values)
-          SizedBox(
-            width: 158,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 4),
-                    Text(value, style: Theme.of(context).textTheme.titleLarge),
-                  ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth < 164
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 8) / 2;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, value) in values)
+              SizedBox(
+                width: cardWidth,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: Theme.of(context).textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          value,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -579,10 +594,7 @@ class _AttendanceHistoryCard extends StatelessWidget {
                   trailing: Text(
                     entry.status == null
                         ? localizations.unmarked
-                            : _attendanceStatusLabel(
-                                localizations,
-                                entry.status!,
-                              ),
+                        : _attendanceStatusLabel(localizations, entry.status!),
                   ),
                 ),
           ],
@@ -608,9 +620,7 @@ class _LowAttendanceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              localizations.lowAttendanceBelow(
-                threshold.toStringAsFixed(0),
-              ),
+              localizations.lowAttendanceBelow(threshold.toStringAsFixed(0)),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -706,9 +716,11 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(localizations.studentFeeHistory(widget.studentName)),
-      content: SizedBox(
-        width: 360,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
         child: FutureBuilder<List<FeeRecord>>(
           future: _history,
           builder: (context, snapshot) {
@@ -725,25 +737,28 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
             if (records.isEmpty) {
               return Text(localizations.noFeeHistoryYet);
             }
-            return SizedBox(
-              height: 280,
-              child: ListView(
-                children: [
-                  for (final record in records)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMonthYear(record.month),
-                      ),
-                      trailing: Text(
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final record in records)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      MaterialLocalizations.of(context)
+                          .formatMonthYear(record.month),
+                    ),
+                    trailing: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Text(
                         record.status == FeeStatus.paid
                             ? localizations.paid
                             : localizations.unpaid,
+                        textAlign: TextAlign.end,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             );
           },
         ),
@@ -817,15 +832,9 @@ class _EmptyPanel extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 10),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -849,10 +858,7 @@ class _ErrorPanel extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(message)),
-            TextButton(
-              onPressed: onRetry,
-              child: Text(localizations.retry),
-            ),
+            TextButton(onPressed: onRetry, child: Text(localizations.retry)),
           ],
         ),
       ),
@@ -869,14 +875,12 @@ String _attendanceStatusLabel(
   AttendanceStatus.leave => localizations.leave,
 };
 
-String _sectionLabel(
-  AppLocalizations localizations,
-  ReportsSection section,
-) => switch (section) {
-  ReportsSection.individual => localizations.studentSection,
-  ReportsSection.overall => localizations.classSection,
-  ReportsSection.fees => localizations.feesSection,
-};
+String _sectionLabel(AppLocalizations localizations, ReportsSection section) =>
+    switch (section) {
+      ReportsSection.individual => localizations.studentSection,
+      ReportsSection.overall => localizations.classSection,
+      ReportsSection.fees => localizations.feesSection,
+    };
 
 String _reportErrorMessage(AppLocalizations localizations, String message) =>
     switch (message) {

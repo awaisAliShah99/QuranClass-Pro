@@ -61,10 +61,9 @@ class _FeesScreenState extends State<FeesScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final previousButton = IconButton(
                   key: const ValueKey('feesPreviousMonthButton'),
                   tooltip: localizations.previousMonth,
                   onPressed: canGoPrevious
@@ -74,14 +73,14 @@ class _FeesScreenState extends State<FeesScreen> {
                         )
                       : null,
                   icon: const Icon(Icons.chevron_left),
-                ),
-                OutlinedButton.icon(
+                );
+                final monthButton = OutlinedButton.icon(
                   key: const ValueKey('feesMonthButton'),
                   onPressed: () => _pickMonth(feeController),
                   icon: const Icon(Icons.calendar_month_outlined),
-                  label: Text(monthLabel),
-                ),
-                IconButton(
+                  label: Text(monthLabel, textAlign: TextAlign.center),
+                );
+                final nextButton = IconButton(
                   key: const ValueKey('feesNextMonthButton'),
                   tooltip: localizations.nextMonth,
                   onPressed: canGoNext
@@ -91,8 +90,34 @@ class _FeesScreenState extends State<FeesScreen> {
                         )
                       : null,
                   icon: const Icon(Icons.chevron_right),
-                ),
-              ],
+                );
+
+                if (constraints.maxWidth < 360) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth,
+                        ),
+                        child: monthButton,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          previousButton,
+                          const SizedBox(width: 8),
+                          nextButton,
+                        ],
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [previousButton, monthButton, nextButton],
+                );
+              },
             ),
             const SizedBox(height: 12),
             if (feeController.errorMessage != null) ...[
@@ -213,17 +238,24 @@ class _StudentFeeCard extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              children: [
-                Icon(
-                  isPaid ? Icons.check_circle : Icons.cancel,
-                  key: ValueKey('feeStatusIcon_${student.id}'),
-                  color: isPaid ? Colors.green : theme.colorScheme.error,
-                ),
-                const SizedBox(width: 8),
-                Text(isPaid ? localizations.paid : localizations.unpaid),
-                const Spacer(),
-                SegmentedButton<FeeStatus>(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final statusIndicator = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPaid ? Icons.check_circle : Icons.cancel,
+                      key: ValueKey('feeStatusIcon_${student.id}'),
+                      color: isPaid ? Colors.green : theme.colorScheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      isPaid ? localizations.paid : localizations.unpaid,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                );
+                final segmentedButton = SegmentedButton<FeeStatus>(
                   key: ValueKey('feeStatusControl_${student.id}'),
                   segments: [
                     ButtonSegment(
@@ -232,7 +264,10 @@ class _StudentFeeCard extends StatelessWidget {
                     ),
                     ButtonSegment(
                       value: FeeStatus.unpaid,
-                      label: Text(localizations.unpaid),
+                      label: Text(
+                        localizations.unpaid,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                   selected: {status},
@@ -241,8 +276,22 @@ class _StudentFeeCard extends StatelessWidget {
                       : (selection) {
                           onStatusSelected(selection.first);
                         },
-                ),
-              ],
+                );
+
+                if (constraints.maxWidth < 360) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      statusIndicator,
+                      const SizedBox(height: 8),
+                      segmentedButton,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [statusIndicator, const Spacer(), segmentedButton],
+                );
+              },
             ),
           ],
         ),
@@ -268,9 +317,11 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(localizations.studentFeeHistory(widget.student.name)),
-      content: SizedBox(
-        width: 360,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
         child: FutureBuilder<List<FeeRecord>>(
           future: _history,
           builder: (context, snapshot) {
@@ -287,37 +338,44 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
             if (records.isEmpty) {
               return Text(localizations.noFeeHistoryYet);
             }
-            return SizedBox(
-              height: 280,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: records.length,
-                itemBuilder: (context, index) {
-                  final record = records[index];
-                  final monthLabel = MaterialLocalizations.of(context)
-                      .formatMonthYear(record.month);
-                  final isPaid = record.status == FeeStatus.paid;
-                  return ListTile(
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final record in records)
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(monthLabel),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isPaid ? Icons.check_circle : Icons.cancel,
-                          color: isPaid
-                              ? Colors.green
-                              : Theme.of(context).colorScheme.error,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isPaid ? localizations.paid : localizations.unpaid,
-                        ),
-                      ],
+                    title: Text(
+                      MaterialLocalizations.of(context)
+                          .formatMonthYear(record.month),
                     ),
-                  );
-                },
-              ),
+                    trailing: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            record.status == FeeStatus.paid
+                                ? Icons.check_circle
+                                : Icons.cancel,
+                            color: record.status == FeeStatus.paid
+                                ? Colors.green
+                                : Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              record.status == FeeStatus.paid
+                                  ? localizations.paid
+                                  : localizations.unpaid,
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             );
           },
         ),
@@ -330,7 +388,6 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
       ],
     );
   }
-
 }
 
 String _feeErrorMessage(AppLocalizations localizations, String message) =>
