@@ -4,23 +4,34 @@ import 'package:hifaz_tracker/app/navigation/app_shell.dart';
 import 'package:hifaz_tracker/app/providers/app_providers.dart';
 import 'package:hifaz_tracker/core/theme/app_theme.dart';
 import 'package:hifaz_tracker/core/theme/app_theme_controller.dart';
+import 'package:hifaz_tracker/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
 import 'package:provider/provider.dart';
 
 class HifazTrackerApp extends StatelessWidget {
-  const HifazTrackerApp({super.key});
+  const HifazTrackerApp({required this.profileController, super.key});
+
+  final HafizProfileController profileController;
 
   @override
   Widget build(BuildContext context) {
     return AppProviders(
+      profileController: profileController,
       child: Consumer<AppThemeController>(
         builder: (context, themeController, child) {
-          return MaterialApp(
-            title: 'Hifaz Tracker',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: themeController.themeMode,
-            home: const AppShell(),
+          return Consumer<HafizProfileController>(
+            builder: (context, profile, child) {
+              return MaterialApp(
+                title: 'Hifaz Tracker',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: themeController.themeMode,
+                home: profile.hasName
+                    ? const AppShell()
+                    : const OnboardingScreen(),
+              );
+            },
           );
         },
       ),
