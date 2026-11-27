@@ -21,9 +21,13 @@ void main() {
   testWidgets('shows all primary navigation destinations', (tester) async {
     await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
 
+    final welcome = find.text('Welcome, Hafiz');
+    expect(welcome, findsOneWidget);
+    expect(tester.getTopLeft(welcome).dx, 24);
+    expect(tester.getTopLeft(welcome).dy, lessThan(80));
     expect(
       find.text('Your student and attendance overview will appear here.'),
-      findsOneWidget,
+      findsNothing,
     );
 
     final navigationBar = find.byType(NavigationBar);
