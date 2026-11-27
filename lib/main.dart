@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/database/app_database.dart';
+import 'features/attendance/data/attendance_repository.dart';
+import 'features/attendance/presentation/state/attendance_controller.dart';
 import 'features/onboarding/data/hafiz_profile_repository.dart';
 import 'features/onboarding/presentation/state/hafiz_profile_controller.dart';
 import 'features/students/data/student_repository.dart';
@@ -19,11 +21,15 @@ Future<void> main() async {
   final database = await AppDatabase.open();
   final studentController = StudentController(StudentRepository(database));
   await studentController.load();
+  final attendanceController = AttendanceController(
+    AttendanceRepository(database),
+  );
 
   runApp(
     HifazTrackerApp(
       profileController: profileController,
       studentController: studentController,
+      attendanceController: attendanceController,
     ),
   );
 }

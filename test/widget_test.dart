@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/app/app.dart';
+import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
+import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_controller.dart';
 import 'package:hifaz_tracker/features/onboarding/data/hafiz_profile_repository.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<HifazTrackerApp> _createApp({String? initialName}) async {
+Future<HifazTrackerApp> _createApp({
+  String? initialName,
+  StudentController? studentController,
+  AttendanceController? attendanceController,
+}) async {
   SharedPreferences.setMockInitialValues(
     initialName == null ? {} : {'hafiz_name': initialName},
   );
@@ -15,10 +21,12 @@ Future<HifazTrackerApp> _createApp({String? initialName}) async {
     HafizProfileRepository(preferences),
   );
   await controller.load();
-  final studentController = StudentController.empty();
+  final selectedStudentController =
+      studentController ?? StudentController.empty();
   return HifazTrackerApp(
     profileController: controller,
-    studentController: studentController,
+    studentController: selectedStudentController,
+    attendanceController: attendanceController ?? AttendanceController.empty(),
   );
 }
 
@@ -29,6 +37,7 @@ Future<HifazTrackerApp> _createAppFromProfile(
   return HifazTrackerApp(
     profileController: profileController,
     studentController: studentController,
+    attendanceController: AttendanceController.empty(),
   );
 }
 
@@ -68,12 +77,7 @@ void main() {
       find.descendant(of: navigationBar, matching: find.text('Attendance')),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'Attendance recording and history will be added in a future step.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('attendanceScreenTitle')), findsOneWidget);
 
     await tester.tap(
       find.descendant(of: navigationBar, matching: find.text('Settings')),
@@ -94,6 +98,72 @@ void main() {
         mode,
       );
     }
+  });
+
+  testWidgets('attendance marks students and displays their history', (
+    tester,
+  ) async {
+    final students = StudentController.empty();
+    await students.addStudent('Ali');
+    final attendance = AttendanceController.empty();
+    final today = dateOnly(DateTime.now());
+    final previousDate = today.subtract(const Duration(days: 1));
+    await attendance.selectDate(previousDate);
+    await attendance.saveStatus(
+      students.students.single.id,
+      AttendanceStatus.leave,
+    );
+    await attendance.selectDate(today);
+    await tester.pumpWidget(
+      await _createApp(
+        initialName: 'Hafiz',
+        studentController: students,
+        attendanceController: attendance,
+      ),
+    );
+
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Attendance')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ali'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('attendancePreviousDateButton')),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.selectedDate, previousDate);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Leave'))
+          .selected,
+      isTrue,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('attendanceNextDateButton')));
+    await tester.pumpAndSettle();
+    expect(attendance.selectedDate, today);
+    expect(attendance.statuses, isEmpty);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Present'));
+    await tester.pumpAndSettle();
+    expect(
+      attendance.statuses[students.students.single.id],
+      AttendanceStatus.present,
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Absent'));
+    await tester.pumpAndSettle();
+    expect(
+      attendance.statuses[students.students.single.id],
+      AttendanceStatus.absent,
+    );
+
+    await tester.tap(find.byTooltip('Attendance history for Ali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali attendance history'), findsOneWidget);
+    expect(find.text('Absent'), findsWidgets);
   });
 
   testWidgets('lays out the app at a narrow phone width', (tester) async {
