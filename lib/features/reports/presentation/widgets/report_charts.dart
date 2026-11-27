@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class ReportDoughnutChart extends StatelessWidget {
   const ReportDoughnutChart({
@@ -17,6 +18,7 @@ class ReportDoughnutChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final total = slices.fold<int>(0, (sum, slice) => sum + slice.value);
     return _ChartCard(
       title: title,
@@ -57,7 +59,7 @@ class ReportDoughnutChart extends StatelessWidget {
                       _ChartLegendItem(
                         color: _categoryColor(context, slice.category),
                         label:
-                            '${_categoryLabel(slice.category)} '
+                            '${_categoryLabel(localizations, slice.category)} '
                             '${slice.value}',
                       ),
                   ],
@@ -85,6 +87,7 @@ class ReportBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final hasValues = entries.any((entry) => entry.hasData);
     return _ChartCard(
       title: title,
@@ -126,7 +129,7 @@ class ReportBarChart extends StatelessWidget {
                           for (final category in categories)
                             _ChartLegendItem(
                               color: _categoryColor(context, category),
-                              label: _categoryLabel(category),
+                              label: _categoryLabel(localizations, category),
                             ),
                         ],
                       ),
@@ -375,11 +378,12 @@ class _EmptyChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return SizedBox(
       height: 120,
       child: Center(
         child: Text(
-          'No chart data for this period.',
+          localizations.noChartData,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface
@@ -425,13 +429,16 @@ Color _categoryColor(BuildContext context, ReportChartCategory category) {
   };
 }
 
-String _categoryLabel(ReportChartCategory category) => switch (category) {
-  ReportChartCategory.present => 'Present',
-  ReportChartCategory.absent => 'Absent',
-  ReportChartCategory.leave => 'Leave',
-  ReportChartCategory.paid => 'Paid',
-  ReportChartCategory.unpaid => 'Unpaid',
-  ReportChartCategory.attendancePercentage => 'Attendance',
+String _categoryLabel(
+  AppLocalizations localizations,
+  ReportChartCategory category,
+) => switch (category) {
+  ReportChartCategory.present => localizations.present,
+  ReportChartCategory.absent => localizations.absent,
+  ReportChartCategory.leave => localizations.leave,
+  ReportChartCategory.paid => localizations.paid,
+  ReportChartCategory.unpaid => localizations.unpaid,
+  ReportChartCategory.attendancePercentage => localizations.attendancePercent,
 };
 
 double _labelInterval(int length) =>

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:hifaz_tracker/core/widgets/feature_placeholder_content.dart';
 import 'package:hifaz_tracker/core/widgets/theme_mode_selector.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/settings/presentation/state/app_locale_controller.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -11,24 +15,80 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<HafizProfileController>();
+    final localeController = context.watch<AppLocaleController>();
+    final localizations = AppLocalizations.of(context)!;
 
     return SafeArea(
       child: FeaturePlaceholderContent(
-        title: 'Settings',
-        description: 'Application preferences will appear here.',
+        title: localizations.settings,
+        description: localizations.settingsDescription,
         icon: Icons.settings_outlined,
         additionalContent: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HafizNameEditor(
-              initialName: profile.name!,
+              initialName: profile.name ?? '',
               onSave: profile.saveName,
+            ),
+            const SizedBox(height: 24),
+            LanguageSelector(
+              locale: localeController.locale,
+              onChanged: (locale) =>
+                  unawaited(_setLocale(context, locale)),
             ),
             const SizedBox(height: 24),
             const ThemeModeSelector(),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _setLocale(BuildContext context, Locale locale) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = AppLocalizations.of(context)!.preferencesSaveFailed;
+    try {
+      await context.read<AppLocaleController>().setLocale(locale);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+}
+
+class LanguageSelector extends StatelessWidget {
+  const LanguageSelector({
+    required this.locale,
+    required this.onChanged,
+    super.key,
+  });
+
+  final Locale locale;
+  final ValueChanged<Locale> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(localizations.language, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 12),
+        SegmentedButton<String>(
+          segments: [
+            ButtonSegment(
+              value: 'en',
+              label: Text(localizations.english),
+            ),
+            ButtonSegment(
+              value: 'ur',
+              label: Text(localizations.urdu),
+            ),
+          ],
+          selected: {locale.languageCode},
+          onSelectionChanged: (selection) =>
+              onChanged(Locale(selection.first)),
+        ),
+      ],
     );
   }
 }
@@ -68,7 +128,19 @@ class _HafizNameEditorState extends State<HafizNameEditor> {
     setState(() {
       _isSaving = true;
     });
-    final saved = await widget.onSave(_nameController.text.trim());
+    bool saved;
+    try {
+      saved = await widget.onSave(_nameController.text.trim());
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSaving = false;
+      });
+      _showMessage(AppLocalizations.of(context)!.couldNotSaveName);
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -79,31 +151,41 @@ class _HafizNameEditorState extends State<HafizNameEditor> {
       }
     });
     if (saved) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Name updated')));
+      _showMessage(AppLocalizations.of(context)!.nameUpdated);
+    } else {
+      _showMessage(AppLocalizations.of(context)!.nameIsRequired);
     }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Hafiz profile', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            localizations.hafizProfile,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           TextFormField(
             key: const ValueKey('settingsNameField'),
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Hafiz name',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: localizations.hafizName,
+              border: const OutlineInputBorder(),
             ),
-            validator: (value) =>
-                value?.trim().isNotEmpty == true ? null : 'Name is required',
+            validator: (value) => value?.trim().isNotEmpty == true
+                ? null
+                : localizations.nameIsRequired,
             onFieldSubmitted: (_) => _saveName(),
           ),
           const SizedBox(height: 12),
@@ -116,7 +198,7 @@ class _HafizNameEditorState extends State<HafizNameEditor> {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Save name'),
+                : Text(localizations.saveName),
           ),
         ],
       ),

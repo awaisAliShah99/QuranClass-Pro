@@ -1,0 +1,226 @@
+{
+  "@@locale": "en",
+  "appTitle": "Hifaz Tracker",
+  "home": "Home",
+  "attendance": "Attendance",
+  "fees": "Fees",
+  "reports": "Reports",
+  "settings": "Settings",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "addStudentsToRecordAttendance": "Add students from Home to record attendance.",
+  "attendanceHistoryFor": "Attendance history for {name}",
+  "@attendanceHistoryFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "present": "Present",
+  "absent": "Absent",
+  "leave": "Leave",
+  "studentAttendanceHistory": "{name} attendance history",
+  "@studentAttendanceHistory": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "couldNotLoadAttendanceHistory": "Could not load attendance history.",
+  "noAttendanceHistoryYet": "No attendance history yet.",
+  "close": "Close",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "addStudentsToTrackFees": "Add students from Home to track monthly fees.",
+  "feeHistoryFor": "Fee history for {name}",
+  "@feeHistoryFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "paid": "Paid",
+  "unpaid": "Unpaid",
+  "studentFeeHistory": "{name} fee history",
+  "@studentFeeHistory": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "couldNotLoadFeeHistory": "Could not load fee history.",
+  "noFeeHistoryYet": "No fee history yet.",
+  "editStudent": "Edit Student",
+  "addStudent": "Add Student",
+  "studentName": "Student name",
+  "enterStudentName": "Enter student name",
+  "nameIsRequired": "Name is required",
+  "cancel": "Cancel",
+  "save": "Save",
+  "add": "Add",
+  "editStudentNamed": "Edit {name}",
+  "@editStudentNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "deleteStudentNamed": "Delete {name}",
+  "@deleteStudentNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "welcomeName": "Welcome, {name}",
+  "@welcomeName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "students": "Students",
+  "studentCount": "{count, plural, =0{0 students} =1{1 student} other{{count} students}}",
+  "@studentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteStudentTitle": "Delete Student",
+  "deleteStudentQuestion": "Delete {name}?",
+  "@deleteStudentQuestion": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "delete": "Delete",
+  "noStudentsYet": "No students yet",
+  "addFirstStudent": "Add your first student to get started",
+  "welcomeToApp": "Welcome to Hifaz Tracker",
+  "onboardingIntroduction": "Let’s get started. What should we call you?",
+  "yourName": "Your name",
+  "enterYourName": "Enter your name",
+  "continueLabel": "Continue",
+  "attendanceDistribution": "Attendance distribution",
+  "dailyAttendanceCounts": "Daily attendance counts",
+  "attendancePercentageLast12Months": "Attendance percentage · last 12 months",
+  "noClassData": "No class data",
+  "classAttendanceUnavailable": "Class attendance reports are not available.",
+  "totalStudents": "Total students",
+  "classAttendanceDistribution": "Class attendance distribution",
+  "studentAttendancePercentages": "Student attendance percentages",
+  "classAttendanceTrendLast12Months": "Class attendance trend · last 12 months",
+  "addStudentsForClassAttendance": "Add students to start tracking class attendance.",
+  "addStudentsForIndividualReports": "Add students to view individual attendance reports.",
+  "addStudentsForFeesReports": "Add students to view monthly fees reports.",
+  "studentSelector": "Student",
+  "monthlyFeeStatus": "Monthly fee status",
+  "paidUnpaidRecent12Months": "Paid and Unpaid · recent 12 months",
+  "exportCanceled": "Export canceled.",
+  "pdfSaved": "PDF saved.",
+  "couldNotExportReport": "Could not export the report.",
+  "shareActionSelected": "Share action selected.",
+  "sharingCanceled": "Sharing canceled.",
+  "shareResultUnavailable": "Share sheet opened; result is unavailable.",
+  "couldNotShareReport": "Could not share the report.",
+  "changeMonth": "Change month",
+  "attendanceSummary": "Attendance",
+  "dailyAttendanceHistory": "Daily attendance history",
+  "noMarkedAttendanceThisMonth": "No marked attendance records for this month.",
+  "unmarked": "Unmarked",
+  "lowAttendanceBelow": "Low attendance · below {threshold}%",
+  "@lowAttendanceBelow": {
+    "placeholders": {
+      "threshold": {}
+    }
+  },
+  "noStudentsLowAttendance": "No students with low attendance this month.",
+  "studentFeeStatus": "Student fee status",
+  "unpaidNoRecord": "Unpaid · no record saved",
+  "savePdf": "Save PDF",
+  "sharePdf": "Share PDF",
+  "noStudentsForReports": "Add students to view reports.",
+  "retry": "Retry",
+  "studentSection": "Student",
+  "classSection": "Class",
+  "noChartData": "No chart data for this period.",
+  "settingsDescription": "Manage your profile, language, and appearance.",
+  "language": "Language",
+  "english": "English",
+  "urdu": "Urdu",
+  "appearance": "Appearance",
+  "system": "System",
+  "light": "Light",
+  "dark": "Dark",
+  "hafizProfile": "Hafiz profile",
+  "hafizName": "Hafiz name",
+  "saveName": "Save name",
+  "nameUpdated": "Name updated",
+  "couldNotSaveName": "Could not save the name. Please try again.",
+  "preferencesSaveFailed": "Could not save this preference. Please try again.",
+  "deleteNamedStudentTitle": "Delete Student",
+  "deleteNamedStudentQuestion": "Delete {name}?",
+  "@deleteNamedStudentQuestion": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reportStudent": "Student: {name}",
+  "@reportStudent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reportMonth": "Month: {month}",
+  "@reportMonth": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "monthlyAttendanceReport": "Monthly Attendance Report",
+  "attendanceLabel": "Attendance",
+  "monthlyAttendanceDistribution": "Monthly attendance distribution",
+  "dailyAttendanceLabel": "Daily attendance",
+  "attendancePercentageTrend": "Attendance percentage trend - last 12 months",
+  "dateWiseAttendance": "Date-wise attendance",
+  "monthlyFeesReport": "Monthly Fees Report",
+  "reportTotalStudents": "Total students: {count}",
+  "@reportTotalStudents": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "paidAndUnpaidStudents": "Paid and Unpaid students",
+  "recent12MonthComparison": "Recent 12-month comparison",
+  "studentWiseStatus": "Student-wise status",
+  "noAttendanceDataThisMonth": "No attendance data for this month.",
+  "noMarkedAttendanceDays": "No marked attendance days.",
+  "noAttendancePercentageHistory": "No attendance percentage history.",
+  "noStudentsToReport": "No students to report.",
+  "noStudentsToCompare": "No students to compare.",
+  "date": "Date",
+  "status": "Status",
+  "attendancePercent": "Attendance %",
+  "nA": "N/A",
+  "savePdfReport": "Save PDF report",
+  "feesSection": "Fees",
+  "nameUpdatedMessage": "Name updated",
+  "applicationPreferences": "Application preferences",
+  "settingsSaveName": "Save name",
+  "couldNotLoadStudents": "Could not load students.",
+  "couldNotAddStudent": "Could not add the student.",
+  "couldNotUpdateStudent": "Could not update the student.",
+  "couldNotDeleteStudent": "Could not delete the student.",
+  "couldNotLoadAttendance": "Could not load attendance.",
+  "couldNotSaveAttendance": "Could not save attendance.",
+  "couldNotLoadFees": "Could not load fee records.",
+  "couldNotSaveFeeStatus": "Could not save fee status.",
+  "couldNotLoadReports": "Could not load reports.",
+  "monthJan": "Jan",
+  "monthFeb": "Feb",
+  "monthMar": "Mar",
+  "monthApr": "Apr",
+  "monthMay": "May",
+  "monthJun": "Jun",
+  "monthJul": "Jul",
+  "monthAug": "Aug",
+  "monthSep": "Sep",
+  "monthOct": "Oct",
+  "monthNov": "Nov",
+  "monthDec": "Dec"
+}

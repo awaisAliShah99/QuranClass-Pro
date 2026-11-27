@@ -252,12 +252,14 @@ abstract final class ReportChartData {
   }
 
   static List<ReportLineEntry> individualAttendanceTrend(
-    IndividualAttendanceReport report,
+    IndividualAttendanceReport report, {
+    String Function(DateTime month)? formatMonth,
+  }
   ) {
     return [
       for (final point in report.monthlyTrend)
         ReportLineEntry(
-          label: _monthLabel(point.month),
+          label: formatMonth?.call(point.month) ?? _monthLabel(point.month),
           value: point.attendancePercentage,
         ),
     ];
@@ -282,22 +284,27 @@ abstract final class ReportChartData {
   }
 
   static List<ReportLineEntry> classAttendanceTrend(
-    OverallAttendanceReport report,
+    OverallAttendanceReport report, {
+    String Function(DateTime month)? formatMonth,
+  }
   ) {
     return [
       for (final point in report.monthlyTrend)
         ReportLineEntry(
-          label: _monthLabel(point.month),
+          label: formatMonth?.call(point.month) ?? _monthLabel(point.month),
           value: point.attendancePercentage,
         ),
     ];
   }
 
-  static List<ReportBarEntry> feeMonthComparison(MonthlyFeesReport report) {
+  static List<ReportBarEntry> feeMonthComparison(
+    MonthlyFeesReport report, {
+    String Function(DateTime month)? formatMonth,
+  }) {
     return [
       for (final point in report.monthlyTrend)
         ReportBarEntry(
-          label: _monthLabel(point.month),
+          label: formatMonth?.call(point.month) ?? _monthLabel(point.month),
           hasData: report.totalStudents > 0,
           values: {
             ReportChartCategory.paid: point.counts.paid.toDouble(),

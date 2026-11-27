@@ -7,6 +7,7 @@ import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_controller.dart';
 import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -31,6 +32,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget build(BuildContext context) {
     final attendanceController = context.watch<AttendanceController>();
     final studentController = context.watch<StudentController>();
+    final localizations = AppLocalizations.of(context)!;
     final today = dateOnly(DateTime.now());
     final selectedDate = attendanceController.selectedDate;
     final dateLabel = MaterialLocalizations.of(context)
@@ -43,7 +45,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Attendance',
+              localizations.attendance,
               key: const ValueKey('attendanceScreenTitle'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontSize: 28,
@@ -57,7 +59,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               children: [
                 IconButton(
                   key: const ValueKey('attendancePreviousDateButton'),
-                  tooltip: 'Previous day',
+                  tooltip: localizations.previousDay,
                   onPressed: () => _changeDate(
                     attendanceController,
                     selectedDate.subtract(const Duration(days: 1)),
@@ -72,7 +74,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
                 IconButton(
                   key: const ValueKey('attendanceNextDateButton'),
-                  tooltip: 'Next day',
+                  tooltip: localizations.nextDay,
                   onPressed: selectedDate.isBefore(today)
                       ? () => _changeDate(
                           attendanceController,
@@ -86,7 +88,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             const SizedBox(height: 12),
             if (attendanceController.errorMessage != null) ...[
               Text(
-                attendanceController.errorMessage!,
+                _attendanceErrorMessage(
+                  localizations,
+                  attendanceController.errorMessage!,
+                ),
                 key: const ValueKey('attendanceErrorMessage'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -99,10 +104,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (studentController.students.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Text(
-                  'Add students from Home to record attendance.',
+                  localizations.addStudentsToRecordAttendance,
                   textAlign: TextAlign.center,
                 ),
               )
@@ -186,6 +191,7 @@ class _StudentAttendanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -202,7 +208,7 @@ class _StudentAttendanceCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Attendance history for ${student.name}',
+                  tooltip: localizations.attendanceHistoryFor(student.name),
                   onPressed: onShowHistory,
                   icon: const Icon(Icons.history),
                 ),
@@ -214,7 +220,7 @@ class _StudentAttendanceCard extends StatelessWidget {
               children: [
                 for (final status in AttendanceStatus.values)
                   ChoiceChip(
-                    label: Text(_statusLabel(status)),
+                    label: Text(_statusLabel(localizations, status)),
                     selected: selectedStatus == status,
                     onSelected: isSaving
                         ? null
@@ -232,10 +238,13 @@ class _StudentAttendanceCard extends StatelessWidget {
     );
   }
 
-  String _statusLabel(AttendanceStatus status) => switch (status) {
-    AttendanceStatus.present => 'Present',
-    AttendanceStatus.absent => 'Absent',
-    AttendanceStatus.leave => 'Leave',
+  String _statusLabel(
+    AppLocalizations localizations,
+    AttendanceStatus status,
+  ) => switch (status) {
+    AttendanceStatus.present => localizations.present,
+    AttendanceStatus.absent => localizations.absent,
+    AttendanceStatus.leave => localizations.leave,
   };
 }
 
@@ -258,8 +267,9 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text('${widget.student.name} attendance history'),
+      title: Text(localizations.studentAttendanceHistory(widget.student.name)),
       content: SizedBox(
         width: 360,
         child: FutureBuilder<List<Attendance>>(
@@ -272,11 +282,11 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
               );
             }
             if (snapshot.hasError) {
-              return const Text('Could not load attendance history.');
+              return Text(localizations.couldNotLoadAttendanceHistory);
             }
             final records = snapshot.data!;
             if (records.isEmpty) {
-              return const Text('No attendance history yet.');
+              return Text(localizations.noAttendanceHistoryYet);
             }
             return SizedBox(
               height: 280,
@@ -290,7 +300,9 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(dateLabel),
-                    trailing: Text(_historyStatusLabel(record.status)),
+                    trailing: Text(
+                      _historyStatusLabel(localizations, record.status),
+                    ),
                   );
                 },
               ),
@@ -301,15 +313,27 @@ class _AttendanceHistoryDialogState extends State<_AttendanceHistoryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(localizations.close),
         ),
       ],
     );
   }
 
-  String _historyStatusLabel(AttendanceStatus status) => switch (status) {
-    AttendanceStatus.present => 'Present',
-    AttendanceStatus.absent => 'Absent',
-    AttendanceStatus.leave => 'Leave',
+  String _historyStatusLabel(
+    AppLocalizations localizations,
+    AttendanceStatus status,
+  ) => switch (status) {
+    AttendanceStatus.present => localizations.present,
+    AttendanceStatus.absent => localizations.absent,
+    AttendanceStatus.leave => localizations.leave,
   };
 }
+
+String _attendanceErrorMessage(
+  AppLocalizations localizations,
+  String message,
+) => switch (message) {
+  'Could not load attendance.' => localizations.couldNotLoadAttendance,
+  'Could not save attendance.' => localizations.couldNotSaveAttendance,
+  _ => message,
+};

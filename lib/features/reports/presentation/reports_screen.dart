@@ -10,6 +10,7 @@ import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
 import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/reports/presentation/widgets/report_charts.dart';
 import 'package:hifaz_tracker/features/reports/services/report_pdf_service.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -36,6 +37,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     final controller = context.watch<ReportsController>();
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final report = controller.individualReport;
 
     return SafeArea(
@@ -48,7 +50,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Reports',
+                  localizations.reports,
                   key: const ValueKey('reportsScreenTitle'),
                   style: theme.textTheme.headlineSmall?.copyWith(fontSize: 28),
                 ),
@@ -59,7 +61,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   children: [
                     for (final section in ReportsSection.values)
                       ChoiceChip(
-                        label: Text(_sectionLabel(section)),
+                        label: Text(_sectionLabel(localizations, section)),
                         selected: controller.selectedSection == section,
                         onSelected: (_) => controller.selectSection(section),
                       ),
@@ -70,7 +72,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 if (controller.errorMessage != null) ...[
                   const SizedBox(height: 12),
                   _ErrorPanel(
-                    message: controller.errorMessage!,
+                    message: _reportErrorMessage(
+                      localizations,
+                      controller.errorMessage!,
+                    ),
                     onRetry: () => unawaited(controller.refresh()),
                   ),
                 ],
@@ -82,14 +87,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 else
                   switch (controller.selectedSection) {
                     ReportsSection.individual => _buildIndividual(
+                      context,
                       controller,
                       report,
                     ),
                     ReportsSection.overall => _buildOverall(
+                      context,
                       controller,
                       controller.overallReport,
                     ),
                     ReportsSection.fees => _buildFees(
+                      context,
                       controller,
                       controller.feesReport,
                     ),
@@ -103,13 +111,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _buildIndividual(
+    BuildContext context,
     ReportsController controller,
     IndividualAttendanceReport? report,
   ) {
+    final localizations = AppLocalizations.of(context)!;
     if (controller.students.isEmpty || report == null) {
-      return const _EmptyPanel(
-        title: 'No students yet',
-        message: 'Add students to view individual attendance reports.',
+      return _EmptyPanel(
+        title: localizations.noStudentsYet,
+        message: localizations.addStudentsForIndividualReports,
       );
     }
 
@@ -120,9 +130,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
         DropdownButtonFormField<int>(
           key: const ValueKey('reportStudentSelector'),
           initialValue: controller.selectedStudentId,
-          decoration: const InputDecoration(
-            labelText: 'Student',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: localizations.studentSelector,
+            border: const OutlineInputBorder(),
           ),
           items: [
             for (final student in controller.students)
@@ -136,12 +146,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _AttendanceSummaryCards(counts: report.counts),
         const SizedBox(height: 12),
         ReportDoughnutChart(
-          title: 'Attendance distribution',
+          title: localizations.attendanceDistribution,
           slices: ReportChartData.attendanceDistribution(report.counts),
         ),
         const SizedBox(height: 12),
         ReportBarChart(
-          title: 'Daily attendance counts',
+          title: localizations.dailyAttendanceCounts,
           entries: ReportChartData.individualDailyAttendance(report),
           categories: const [
             ReportChartCategory.present,
@@ -151,8 +161,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
         const SizedBox(height: 12),
         ReportLineChart(
-          title: 'Attendance percentage · last 12 months',
-          entries: ReportChartData.individualAttendanceTrend(report),
+          title: localizations.attendancePercentageLast12Months,
+          entries: ReportChartData.individualAttendanceTrend(
+            report,
+            formatMonth: (month) => _localizedMonthLabel(
+              localizations,
+              month,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         _AttendanceHistoryCard(entries: report.dailyHistory),
@@ -167,13 +183,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _buildOverall(
+    BuildContext context,
     ReportsController controller,
     OverallAttendanceReport? report,
   ) {
+    final localizations = AppLocalizations.of(context)!;
     if (report == null) {
-      return const _EmptyPanel(
-        title: 'No class data',
-        message: 'Class attendance reports are not available.',
+      return _EmptyPanel(
+        title: localizations.noClassData,
+        message: localizations.classAttendanceUnavailable,
       );
     }
     return Column(
@@ -182,27 +200,33 @@ class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: 12),
         _StatisticCards(
           values: [
-            ('Total students', '${report.totalStudents}'),
-            ('Present', '${report.counts.present}'),
-            ('Absent', '${report.counts.absent}'),
-            ('Leave', '${report.counts.leave}'),
+            (localizations.totalStudents, '${report.totalStudents}'),
+            (localizations.present, '${report.counts.present}'),
+            (localizations.absent, '${report.counts.absent}'),
+            (localizations.leave, '${report.counts.leave}'),
           ],
         ),
         const SizedBox(height: 12),
         ReportDoughnutChart(
-          title: 'Class attendance distribution',
+          title: localizations.classAttendanceDistribution,
           slices: ReportChartData.attendanceDistribution(report.counts),
         ),
         const SizedBox(height: 12),
         ReportBarChart(
-          title: 'Student attendance percentages',
+          title: localizations.studentAttendancePercentages,
           entries: ReportChartData.classStudentPercentages(report),
           categories: const [ReportChartCategory.attendancePercentage],
         ),
         const SizedBox(height: 12),
         ReportLineChart(
-          title: 'Class attendance trend · last 12 months',
-          entries: ReportChartData.classAttendanceTrend(report),
+          title: localizations.classAttendanceTrendLast12Months,
+          entries: ReportChartData.classAttendanceTrend(
+            report,
+            formatMonth: (month) => _localizedMonthLabel(
+              localizations,
+              month,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         _LowAttendanceCard(
@@ -210,19 +234,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
           threshold: OverallAttendanceReport.lowAttendanceThreshold,
         ),
         if (controller.students.isEmpty)
-          const _EmptyPanel(
-            title: 'No students yet',
-            message: 'Add students to start tracking class attendance.',
+          _EmptyPanel(
+            title: localizations.noStudentsYet,
+            message: localizations.addStudentsForClassAttendance,
           ),
       ],
     );
   }
 
-  Widget _buildFees(ReportsController controller, MonthlyFeesReport? report) {
+  Widget _buildFees(
+    BuildContext context,
+    ReportsController controller,
+    MonthlyFeesReport? report,
+  ) {
+    final localizations = AppLocalizations.of(context)!;
     if (report == null || controller.students.isEmpty) {
-      return const _EmptyPanel(
-        title: 'No students yet',
-        message: 'Add students to view monthly fees reports.',
+      return _EmptyPanel(
+        title: localizations.noStudentsYet,
+        message: localizations.addStudentsForFeesReports,
       );
     }
 
@@ -232,20 +261,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: 12),
         _StatisticCards(
           values: [
-            ('Total students', '${report.totalStudents}'),
-            ('Paid', '${report.counts.paid}'),
-            ('Unpaid', '${report.counts.unpaid}'),
+            (localizations.totalStudents, '${report.totalStudents}'),
+            (localizations.paid, '${report.counts.paid}'),
+            (localizations.unpaid, '${report.counts.unpaid}'),
           ],
         ),
         const SizedBox(height: 12),
         ReportDoughnutChart(
-          title: 'Monthly fee status',
+          title: localizations.monthlyFeeStatus,
           slices: ReportChartData.feeDistribution(report.counts),
         ),
         const SizedBox(height: 12),
         ReportBarChart(
-          title: 'Paid and Unpaid · recent 12 months',
-          entries: ReportChartData.feeMonthComparison(report),
+          title: localizations.paidUnpaidRecent12Months,
+          entries: ReportChartData.feeMonthComparison(
+            report,
+            formatMonth: (month) => _localizedMonthLabel(
+              localizations,
+              month,
+            ),
+          ),
           responsiveMonthLabels: true,
           categories: const [
             ReportChartCategory.paid,
@@ -269,22 +304,43 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _saveAttendance(IndividualAttendanceReport report) async {
-    await _runSave(() => _pdfService.saveAttendancePdf(report));
+    await _runSave(
+      () => _pdfService.saveAttendancePdf(
+        report,
+        locale: Localizations.localeOf(context),
+      ),
+    );
   }
 
   Future<void> _shareAttendance(IndividualAttendanceReport report) async {
-    await _runShare(() => _pdfService.shareAttendancePdf(report));
+    await _runShare(
+      () => _pdfService.shareAttendancePdf(
+        report,
+        locale: Localizations.localeOf(context),
+      ),
+    );
   }
 
   Future<void> _saveFees(MonthlyFeesReport report) async {
-    await _runSave(() => _pdfService.saveFeesPdf(report));
+    await _runSave(
+      () => _pdfService.saveFeesPdf(
+        report,
+        locale: Localizations.localeOf(context),
+      ),
+    );
   }
 
   Future<void> _shareFees(MonthlyFeesReport report) async {
-    await _runShare(() => _pdfService.shareFeesPdf(report));
+    await _runShare(
+      () => _pdfService.shareFeesPdf(
+        report,
+        locale: Localizations.localeOf(context),
+      ),
+    );
   }
 
   Future<void> _runSave(Future<Uri?> Function() save) async {
+    final localizations = AppLocalizations.of(context)!;
     setState(() => _isExporting = true);
     try {
       final result = await save();
@@ -292,13 +348,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
         return;
       }
       if (result == null) {
-        _showMessage('Export canceled.');
+        _showMessage(localizations.exportCanceled);
       } else {
-        _showMessage('PDF saved.');
+        _showMessage(localizations.pdfSaved);
       }
     } catch (_) {
       if (mounted) {
-        _showMessage('Could not export the report.');
+        _showMessage(localizations.couldNotExportReport);
       }
     } finally {
       if (mounted) {
@@ -308,6 +364,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _runShare(Future<ShareResult> Function() share) async {
+    final localizations = AppLocalizations.of(context)!;
     setState(() => _isExporting = true);
     try {
       final result = await share();
@@ -316,15 +373,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       }
       switch (result.status) {
         case ShareResultStatus.success:
-          _showMessage('Share action selected.');
+          _showMessage(localizations.shareActionSelected);
         case ShareResultStatus.dismissed:
-          _showMessage('Sharing canceled.');
+          _showMessage(localizations.sharingCanceled);
         case ShareResultStatus.unavailable:
-          _showMessage('Share sheet opened; result is unavailable.');
+          _showMessage(localizations.shareResultUnavailable);
       }
     } catch (_) {
       if (mounted) {
-        _showMessage('Could not share the report.');
+        _showMessage(localizations.couldNotShareReport);
       }
     } finally {
       if (mounted) {
@@ -360,6 +417,7 @@ class _MonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     final selected = controller.selectedMonth;
     final canPrevious = selected.isAfter(controller.firstAvailableMonth);
     final canNext = selected.isBefore(controller.currentMonth);
@@ -386,7 +444,7 @@ class _MonthSelector extends StatelessWidget {
         );
         final previousButton = IconButton(
           key: const ValueKey('reportsPreviousMonthButton'),
-          tooltip: 'Previous month',
+          tooltip: localizations.previousMonth,
           onPressed: canPrevious
               ? () => controller.selectMonth(
                   DateTime(selected.year, selected.month - 1),
@@ -396,7 +454,7 @@ class _MonthSelector extends StatelessWidget {
         );
         final nextButton = IconButton(
           key: const ValueKey('reportsNextMonthButton'),
-          tooltip: 'Next month',
+          tooltip: localizations.nextMonth,
           onPressed: canNext
               ? () => controller.selectMonth(
                   DateTime(selected.year, selected.month + 1),
@@ -412,7 +470,7 @@ class _MonthSelector extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   previousButton,
-                  const Text('Change month'),
+                  Text(localizations.changeMonth),
                   nextButton,
                 ],
               ),
@@ -436,13 +494,14 @@ class _AttendanceSummaryCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentage = counts.attendancePercentage;
+    final localizations = AppLocalizations.of(context)!;
     return _StatisticCards(
       values: [
-        ('Present', '${counts.present}'),
-        ('Absent', '${counts.absent}'),
-        ('Leave', '${counts.leave}'),
+        (localizations.present, '${counts.present}'),
+        (localizations.absent, '${counts.absent}'),
+        (localizations.leave, '${counts.leave}'),
         (
-          'Attendance',
+          localizations.attendanceSummary,
           percentage == null ? '—' : '${percentage.toStringAsFixed(1)}%',
         ),
       ],
@@ -493,6 +552,7 @@ class _AttendanceHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -500,12 +560,12 @@ class _AttendanceHistoryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Daily attendance history',
+              localizations.dailyAttendanceHistory,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
             if (entries.isEmpty)
-              const Text('No marked attendance records for this month.')
+              Text(localizations.noMarkedAttendanceThisMonth)
             else
               for (final entry in entries)
                 ListTile(
@@ -518,8 +578,11 @@ class _AttendanceHistoryCard extends StatelessWidget {
                   ),
                   trailing: Text(
                     entry.status == null
-                        ? 'Unmarked'
-                        : _attendanceStatusLabel(entry.status!),
+                        ? localizations.unmarked
+                            : _attendanceStatusLabel(
+                                localizations,
+                                entry.status!,
+                              ),
                   ),
                 ),
           ],
@@ -537,6 +600,7 @@ class _LowAttendanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -544,12 +608,14 @@ class _LowAttendanceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Low attendance · below ${threshold.toStringAsFixed(0)}%',
+              localizations.lowAttendanceBelow(
+                threshold.toStringAsFixed(0),
+              ),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             if (students.isEmpty)
-              const Text('No students with low attendance this month.')
+              Text(localizations.noStudentsLowAttendance)
             else
               for (final metric in students)
                 ListTile(
@@ -575,6 +641,7 @@ class _FeeStatusesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -582,7 +649,7 @@ class _FeeStatusesCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Student fee status',
+              localizations.studentFeeStatus,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final status in report.studentStatuses)
@@ -592,8 +659,10 @@ class _FeeStatusesCard extends StatelessWidget {
                 title: Text(status.student.name),
                 subtitle: Text(
                   status.hasSavedRecord
-                      ? (status.status == FeeStatus.paid ? 'Paid' : 'Unpaid')
-                      : 'Unpaid · no record saved',
+                      ? (status.status == FeeStatus.paid
+                            ? localizations.paid
+                            : localizations.unpaid)
+                      : localizations.unpaidNoRecord,
                 ),
                 leading: Icon(
                   status.status == FeeStatus.paid
@@ -604,7 +673,7 @@ class _FeeStatusesCard extends StatelessWidget {
                       : Theme.of(context).colorScheme.error,
                 ),
                 trailing: IconButton(
-                  tooltip: 'Fee history for ${status.student.name}',
+                  tooltip: localizations.feeHistoryFor(status.student.name),
                   onPressed: () =>
                       onHistory(status.student.id, status.student.name),
                   icon: const Icon(Icons.history),
@@ -635,8 +704,9 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text('${widget.studentName} fee history'),
+      title: Text(localizations.studentFeeHistory(widget.studentName)),
       content: SizedBox(
         width: 360,
         child: FutureBuilder<List<FeeRecord>>(
@@ -649,11 +719,11 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
               );
             }
             if (snapshot.hasError) {
-              return const Text('Could not load fee history.');
+              return Text(localizations.couldNotLoadFeeHistory);
             }
             final records = snapshot.data!;
             if (records.isEmpty) {
-              return const Text('No fee history yet.');
+              return Text(localizations.noFeeHistoryYet);
             }
             return SizedBox(
               height: 280,
@@ -667,7 +737,9 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
                             .formatMonthYear(record.month),
                       ),
                       trailing: Text(
-                        record.status == FeeStatus.paid ? 'Paid' : 'Unpaid',
+                        record.status == FeeStatus.paid
+                            ? localizations.paid
+                            : localizations.unpaid,
                       ),
                     ),
                 ],
@@ -679,7 +751,7 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(localizations.close),
         ),
       ],
     );
@@ -713,13 +785,13 @@ class _ExportButtons extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.save_alt_outlined),
-          label: const Text('Save PDF'),
+          label: Text(AppLocalizations.of(context)!.savePdf),
         ),
         OutlinedButton.icon(
           key: const ValueKey('reportSharePdfButton'),
           onPressed: isExporting ? null : onShare,
           icon: const Icon(Icons.share_outlined),
-          label: const Text('Share PDF'),
+          label: Text(AppLocalizations.of(context)!.sharePdf),
         ),
       ],
     );
@@ -745,9 +817,15 @@ class _EmptyPanel extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 10),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -763,6 +841,7 @@ class _ErrorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       color: Theme.of(context).colorScheme.errorContainer,
       child: Padding(
@@ -770,7 +849,10 @@ class _ErrorPanel extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(message)),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(localizations.retry),
+            ),
           ],
         ),
       ),
@@ -778,14 +860,45 @@ class _ErrorPanel extends StatelessWidget {
   }
 }
 
-String _attendanceStatusLabel(AttendanceStatus status) => switch (status) {
-  AttendanceStatus.present => 'Present',
-  AttendanceStatus.absent => 'Absent',
-  AttendanceStatus.leave => 'Leave',
+String _attendanceStatusLabel(
+  AppLocalizations localizations,
+  AttendanceStatus status,
+) => switch (status) {
+  AttendanceStatus.present => localizations.present,
+  AttendanceStatus.absent => localizations.absent,
+  AttendanceStatus.leave => localizations.leave,
 };
 
-String _sectionLabel(ReportsSection section) => switch (section) {
-  ReportsSection.individual => 'Student',
-  ReportsSection.overall => 'Class',
-  ReportsSection.fees => 'Fees',
+String _sectionLabel(
+  AppLocalizations localizations,
+  ReportsSection section,
+) => switch (section) {
+  ReportsSection.individual => localizations.studentSection,
+  ReportsSection.overall => localizations.classSection,
+  ReportsSection.fees => localizations.feesSection,
 };
+
+String _reportErrorMessage(AppLocalizations localizations, String message) =>
+    switch (message) {
+      'Could not load reports.' => localizations.couldNotLoadReports,
+      _ => message,
+    };
+
+String _localizedMonthLabel(AppLocalizations localizations, DateTime month) {
+  final monthName = switch (month.month) {
+    1 => localizations.monthJan,
+    2 => localizations.monthFeb,
+    3 => localizations.monthMar,
+    4 => localizations.monthApr,
+    5 => localizations.monthMay,
+    6 => localizations.monthJun,
+    7 => localizations.monthJul,
+    8 => localizations.monthAug,
+    9 => localizations.monthSep,
+    10 => localizations.monthOct,
+    11 => localizations.monthNov,
+    12 => localizations.monthDec,
+    _ => throw ArgumentError.value(month.month, 'month'),
+  };
+  return '$monthName ${month.year % 100}';
+}

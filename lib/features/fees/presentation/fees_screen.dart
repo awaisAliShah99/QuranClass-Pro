@@ -7,6 +7,7 @@ import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
 import 'package:hifaz_tracker/features/fees/presentation/state/fee_controller.dart';
 import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class FeesScreen extends StatefulWidget {
   const FeesScreen({super.key});
@@ -31,6 +32,7 @@ class _FeesScreenState extends State<FeesScreen> {
   Widget build(BuildContext context) {
     final feeController = context.watch<FeeController>();
     final studentController = context.watch<StudentController>();
+    final localizations = AppLocalizations.of(context)!;
     final selectedMonth = feeController.selectedMonth;
     final currentMonth = monthOnly(DateTime.now());
     final monthLabel = MaterialLocalizations.of(context)
@@ -50,7 +52,7 @@ class _FeesScreenState extends State<FeesScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Fees',
+              localizations.fees,
               key: const ValueKey('feesScreenTitle'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontSize: 28,
@@ -64,7 +66,7 @@ class _FeesScreenState extends State<FeesScreen> {
               children: [
                 IconButton(
                   key: const ValueKey('feesPreviousMonthButton'),
-                  tooltip: 'Previous month',
+                  tooltip: localizations.previousMonth,
                   onPressed: canGoPrevious
                       ? () => _changeMonth(
                           feeController,
@@ -81,7 +83,7 @@ class _FeesScreenState extends State<FeesScreen> {
                 ),
                 IconButton(
                   key: const ValueKey('feesNextMonthButton'),
-                  tooltip: 'Next month',
+                  tooltip: localizations.nextMonth,
                   onPressed: canGoNext
                       ? () => _changeMonth(
                           feeController,
@@ -95,7 +97,7 @@ class _FeesScreenState extends State<FeesScreen> {
             const SizedBox(height: 12),
             if (feeController.errorMessage != null) ...[
               Text(
-                feeController.errorMessage!,
+                _feeErrorMessage(localizations, feeController.errorMessage!),
                 key: const ValueKey('feesErrorMessage'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -108,10 +110,10 @@ class _FeesScreenState extends State<FeesScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (studentController.students.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Text(
-                  'Add students from Home to track monthly fees.',
+                  localizations.addStudentsToTrackFees,
                   textAlign: TextAlign.center,
                 ),
               )
@@ -189,6 +191,7 @@ class _StudentFeeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final isPaid = status == FeeStatus.paid;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -204,7 +207,7 @@ class _StudentFeeCard extends StatelessWidget {
                 ),
                 IconButton(
                   key: ValueKey('feeHistoryButton_${student.id}'),
-                  tooltip: 'Fee history for ${student.name}',
+                  tooltip: localizations.feeHistoryFor(student.name),
                   onPressed: onShowHistory,
                   icon: const Icon(Icons.history),
                 ),
@@ -218,15 +221,18 @@ class _StudentFeeCard extends StatelessWidget {
                   color: isPaid ? Colors.green : theme.colorScheme.error,
                 ),
                 const SizedBox(width: 8),
-                Text(isPaid ? 'Paid' : 'Unpaid'),
+                Text(isPaid ? localizations.paid : localizations.unpaid),
                 const Spacer(),
                 SegmentedButton<FeeStatus>(
                   key: ValueKey('feeStatusControl_${student.id}'),
-                  segments: const [
-                    ButtonSegment(value: FeeStatus.paid, label: Text('Paid')),
+                  segments: [
+                    ButtonSegment(
+                      value: FeeStatus.paid,
+                      label: Text(localizations.paid),
+                    ),
                     ButtonSegment(
                       value: FeeStatus.unpaid,
-                      label: Text('Unpaid'),
+                      label: Text(localizations.unpaid),
                     ),
                   ],
                   selected: {status},
@@ -260,8 +266,9 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text('${widget.student.name} fee history'),
+      title: Text(localizations.studentFeeHistory(widget.student.name)),
       content: SizedBox(
         width: 360,
         child: FutureBuilder<List<FeeRecord>>(
@@ -274,11 +281,11 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
               );
             }
             if (snapshot.hasError) {
-              return const Text('Could not load fee history.');
+              return Text(localizations.couldNotLoadFeeHistory);
             }
             final records = snapshot.data!;
             if (records.isEmpty) {
-              return const Text('No fee history yet.');
+              return Text(localizations.noFeeHistoryYet);
             }
             return SizedBox(
               height: 280,
@@ -303,7 +310,9 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
                               : Theme.of(context).colorScheme.error,
                         ),
                         const SizedBox(width: 6),
-                        Text(isPaid ? 'Paid' : 'Unpaid'),
+                        Text(
+                          isPaid ? localizations.paid : localizations.unpaid,
+                        ),
                       ],
                     ),
                   );
@@ -316,9 +325,17 @@ class _FeeHistoryDialogState extends State<_FeeHistoryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(localizations.close),
         ),
       ],
     );
   }
+
 }
+
+String _feeErrorMessage(AppLocalizations localizations, String message) =>
+    switch (message) {
+      'Could not load fee records.' => localizations.couldNotLoadFees,
+      'Could not save fee status.' => localizations.couldNotSaveFeeStatus,
+      _ => message,
+    };

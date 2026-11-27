@@ -1,6 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
@@ -8,10 +8,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
 import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 typedef PdfSaveHandler = Future<Uri?> Function({
   required String fileName,
   required Uint8List bytes,
+  required String dialogTitle,
 });
 
 typedef PdfShareHandler = Future<ShareResult> Function({
@@ -28,113 +30,153 @@ class ReportPdfService {
   final PdfShareHandler _shareHandler;
 
   Future<Uint8List> buildAttendancePdf(
-    IndividualAttendanceReport report,
-  ) async {
+    IndividualAttendanceReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final localizations = lookupAppLocalizations(locale);
     final document = pw.Document();
-    final monthLabel = _monthLabel(report.month);
+    final pageTheme = await _pageTheme(locale);
+    final monthLabel = _monthLabel(localizations, report.month);
     final counts = report.counts;
     document.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
+        pageTheme: pageTheme,
         build: (context) => [
           pw.Text(
-            'Monthly Attendance Report',
+            localizations.monthlyAttendanceReport,
             style: pw.Theme.of(context).defaultTextStyle
                 .copyWith(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
-          pw.Text('Student: ${report.student.name}'),
-          pw.Text('Month: $monthLabel'),
+          pw.Text(localizations.reportStudent(report.student.name)),
+          pw.Text(localizations.reportMonth(monthLabel)),
           pw.SizedBox(height: 12),
           _summaryTable([
-            ['Present', '${counts.present}'],
-            ['Absent', '${counts.absent}'],
-            ['Leave', '${counts.leave}'],
+            [localizations.present, '${counts.present}'],
+            [localizations.absent, '${counts.absent}'],
+            [localizations.leave, '${counts.leave}'],
             [
-              'Attendance',
+              localizations.attendanceLabel,
               counts.attendancePercentage == null
-                  ? 'N/A'
+                  ? localizations.nA
                   : '${counts.attendancePercentage!.toStringAsFixed(1)}%',
             ],
           ]),
           pw.SizedBox(height: 16),
-          pw.Text('Monthly attendance distribution'),
-          _attendancePie(counts),
+          pw.Text(localizations.monthlyAttendanceDistribution),
+          _attendancePie(counts, localizations),
           pw.SizedBox(height: 12),
-          pw.Text('Daily attendance counts'),
+          pw.Text(localizations.dailyAttendanceLabel),
           _attendanceDailyBars(
             ReportChartData.individualDailyAttendance(report),
+            localizations,
           ),
           pw.SizedBox(height: 12),
-          pw.Text('Attendance percentage trend - last 12 months'),
-          _attendanceTrend(ReportChartData.individualAttendanceTrend(report)),
+          pw.Text(localizations.attendancePercentageTrend),
+          _attendanceTrend(
+            ReportChartData.individualAttendanceTrend(
+              report,
+              formatMonth: (month) => _monthLabel(localizations, month),
+            ),
+            localizations,
+          ),
           pw.SizedBox(height: 16),
-          pw.Text('Date-wise attendance'),
+          pw.Text(localizations.dateWiseAttendance),
           pw.SizedBox(height: 6),
-          _attendanceHistoryTable(report.dailyHistory),
+          _attendanceHistoryTable(report.dailyHistory, localizations),
         ],
       ),
     );
     return document.save();
   }
 
-  Future<Uint8List> buildFeesPdf(MonthlyFeesReport report) async {
+  Future<Uint8List> buildFeesPdf(
+    MonthlyFeesReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final localizations = lookupAppLocalizations(locale);
     final document = pw.Document();
+    final pageTheme = await _pageTheme(locale);
     document.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
+        pageTheme: pageTheme,
         build: (context) => [
           pw.Text(
-            'Monthly Fees Report',
+            localizations.monthlyFeesReport,
             style: pw.Theme.of(context).defaultTextStyle
                 .copyWith(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
-          pw.Text('Month: ${_monthLabel(report.month)}'),
-          pw.Text('Total students: ${report.totalStudents}'),
+          pw.Text(
+            localizations.reportMonth(_monthLabel(localizations, report.month)),
+          ),
+          pw.Text(localizations.reportTotalStudents('${report.totalStudents}')),
           pw.SizedBox(height: 12),
           _summaryTable([
-            ['Paid', '${report.counts.paid}'],
-            ['Unpaid', '${report.counts.unpaid}'],
+            [localizations.paid, '${report.counts.paid}'],
+            [localizations.unpaid, '${report.counts.unpaid}'],
           ]),
           pw.SizedBox(height: 16),
-          pw.Text('Paid and Unpaid students'),
-          _feePie(report.counts),
+          pw.Text(localizations.paidAndUnpaidStudents),
+          _feePie(report.counts, localizations),
           pw.SizedBox(height: 12),
-          pw.Text('Recent 12-month comparison'),
-          _feeMonthlyBars(ReportChartData.feeMonthComparison(report)),
+          pw.Text(localizations.recent12MonthComparison),
+          _feeMonthlyBars(
+            ReportChartData.feeMonthComparison(
+              report,
+              formatMonth: (month) => _monthLabel(localizations, month),
+            ),
+            localizations,
+          ),
           pw.SizedBox(height: 16),
-          pw.Text('Student-wise status'),
+          pw.Text(localizations.studentWiseStatus),
           pw.SizedBox(height: 6),
-          _feeStatusesTable(report.studentStatuses),
+          _feeStatusesTable(report.studentStatuses, localizations),
         ],
       ),
     );
     return document.save();
   }
 
-  Future<Uri?> saveAttendancePdf(IndividualAttendanceReport report) async {
-    final bytes = await buildAttendancePdf(report);
-    return _saveHandler(fileName: _attendanceFileName(report), bytes: bytes);
-  }
-
-  Future<ShareResult> shareAttendancePdf(
-    IndividualAttendanceReport report,
-  ) async {
-    final bytes = await buildAttendancePdf(report);
-    return _shareHandler(fileName: _attendanceFileName(report), bytes: bytes);
-  }
-
-  Future<Uri?> saveFeesPdf(MonthlyFeesReport report) async {
-    final bytes = await buildFeesPdf(report);
+  Future<Uri?> saveAttendancePdf(
+    IndividualAttendanceReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final bytes = await buildAttendancePdf(report, locale: locale);
+    final localizations = lookupAppLocalizations(locale);
     return _saveHandler(
-      fileName: 'fees_${_monthKey(report.month)}.pdf',
+      fileName: _attendanceFileName(report),
       bytes: bytes,
+      dialogTitle: localizations.savePdfReport,
     );
   }
 
-  Future<ShareResult> shareFeesPdf(MonthlyFeesReport report) async {
-    final bytes = await buildFeesPdf(report);
+  Future<ShareResult> shareAttendancePdf(
+    IndividualAttendanceReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final bytes = await buildAttendancePdf(report, locale: locale);
+    return _shareHandler(fileName: _attendanceFileName(report), bytes: bytes);
+  }
+
+  Future<Uri?> saveFeesPdf(
+    MonthlyFeesReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final bytes = await buildFeesPdf(report, locale: locale);
+    final localizations = lookupAppLocalizations(locale);
+    return _saveHandler(
+      fileName: 'fees_${_monthKey(report.month)}.pdf',
+      bytes: bytes,
+      dialogTitle: localizations.savePdfReport,
+    );
+  }
+
+  Future<ShareResult> shareFeesPdf(
+    MonthlyFeesReport report, {
+    Locale locale = const Locale('en'),
+  }) async {
+    final bytes = await buildFeesPdf(report, locale: locale);
     return _shareHandler(
       fileName: 'fees_${_monthKey(report.month)}.pdf',
       bytes: bytes,
@@ -142,15 +184,38 @@ class ReportPdfService {
   }
 }
 
+Future<pw.PageTheme> _pageTheme(Locale locale) async {
+  if (locale.languageCode != 'ur') {
+    return const pw.PageTheme(
+      pageFormat: PdfPageFormat.a4,
+      textDirection: pw.TextDirection.ltr,
+    );
+  }
+
+  final fontData = await rootBundle.load('assets/fonts/NotoNaskhArabic.ttf');
+  final font = pw.Font.ttf(fontData);
+  return pw.PageTheme(
+    pageFormat: PdfPageFormat.a4,
+    textDirection: pw.TextDirection.rtl,
+    theme: pw.ThemeData.withFont(
+      base: font,
+      bold: font,
+      italic: font,
+      boldItalic: font,
+    ),
+  );
+}
+
 Future<Uri?> _saveWithPicker({
   required String fileName,
   required Uint8List bytes,
+  required String dialogTitle,
 }) {
   return FilePicker.saveFile(
     fileName: fileName,
     bytes: bytes,
     mimeType: 'application/pdf',
-    dialogTitle: 'Save PDF report',
+    dialogTitle: dialogTitle,
   );
 }
 
@@ -170,12 +235,15 @@ Future<ShareResult> _shareWithSystem({
   );
 }
 
-pw.Widget _attendancePie(AttendanceCountSummary counts) {
+pw.Widget _attendancePie(
+  AttendanceCountSummary counts,
+  AppLocalizations localizations,
+) {
   final slices = ReportChartData.attendanceDistribution(counts);
   if (counts.markedTotal == 0) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 24),
-      child: pw.Text('No attendance data for this month.'),
+      child: pw.Text(localizations.noAttendanceDataThisMonth),
     );
   }
   return pw.SizedBox(
@@ -187,7 +255,7 @@ pw.Widget _attendancePie(AttendanceCountSummary counts) {
           if (slice.value > 0)
             pw.PieDataSet(
               value: slice.value,
-              legend: _categoryName(slice.category),
+              legend: _categoryName(localizations, slice.category),
               color: _pdfColor(slice.category),
               innerRadius: 28,
               legendPosition: pw.PieLegendPosition.auto,
@@ -197,11 +265,14 @@ pw.Widget _attendancePie(AttendanceCountSummary counts) {
   );
 }
 
-pw.Widget _attendanceDailyBars(List<ReportBarEntry> entries) {
+pw.Widget _attendanceDailyBars(
+  List<ReportBarEntry> entries,
+  AppLocalizations localizations,
+) {
   if (!entries.any((entry) => entry.hasData)) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 24),
-      child: pw.Text('No marked attendance days.'),
+      child: pw.Text(localizations.noMarkedAttendanceDays),
     );
   }
   final maxValue = entries.fold<double>(
@@ -229,21 +300,21 @@ pw.Widget _attendanceDailyBars(List<ReportBarEntry> entries) {
         _attendanceBars(
           entries,
           ReportChartCategory.present,
-          'Present',
+          localizations.present,
           PdfColors.teal,
           -3,
         ),
         _attendanceBars(
           entries,
           ReportChartCategory.absent,
-          'Absent',
+          localizations.absent,
           PdfColors.red,
           0,
         ),
         _attendanceBars(
           entries,
           ReportChartCategory.leave,
-          'Leave',
+          localizations.leave,
           PdfColors.orange,
           3,
         ),
@@ -274,7 +345,10 @@ pw.BarDataSet<pw.PointChartValue> _attendanceBars(
   );
 }
 
-pw.Widget _attendanceTrend(List<ReportLineEntry> points) {
+pw.Widget _attendanceTrend(
+  List<ReportLineEntry> points,
+  AppLocalizations localizations,
+) {
   final segments = <List<pw.PointChartValue>>[];
   var currentSegment = <pw.PointChartValue>[];
   for (var index = 0; index < points.length; index++) {
@@ -294,7 +368,7 @@ pw.Widget _attendanceTrend(List<ReportLineEntry> points) {
   if (segments.isEmpty) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 24),
-      child: pw.Text('No attendance percentage history.'),
+      child: pw.Text(localizations.noAttendancePercentageHistory),
     );
   }
   return pw.SizedBox(
@@ -311,7 +385,7 @@ pw.Widget _attendanceTrend(List<ReportLineEntry> points) {
           pw.LineDataSet<pw.PointChartValue>(
             data: segments[index],
             color: PdfColors.teal,
-            legend: index == 0 ? 'Attendance %' : null,
+            legend: index == 0 ? localizations.attendancePercent : null,
             drawPoints: true,
           ),
       ],
@@ -319,11 +393,11 @@ pw.Widget _attendanceTrend(List<ReportLineEntry> points) {
   );
 }
 
-pw.Widget _feePie(FeeCountSummary counts) {
+pw.Widget _feePie(FeeCountSummary counts, AppLocalizations localizations) {
   if (counts.total == 0) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 24),
-      child: pw.Text('No students to report.'),
+      child: pw.Text(localizations.noStudentsToReport),
     );
   }
   return pw.SizedBox(
@@ -334,14 +408,14 @@ pw.Widget _feePie(FeeCountSummary counts) {
         if (counts.paid > 0)
           pw.PieDataSet(
             value: counts.paid,
-            legend: 'Paid',
+            legend: localizations.paid,
             color: PdfColors.teal,
             innerRadius: 28,
           ),
         if (counts.unpaid > 0)
           pw.PieDataSet(
             value: counts.unpaid,
-            legend: 'Unpaid',
+            legend: localizations.unpaid,
             color: PdfColors.red,
             innerRadius: 28,
           ),
@@ -350,11 +424,14 @@ pw.Widget _feePie(FeeCountSummary counts) {
   );
 }
 
-pw.Widget _feeMonthlyBars(List<ReportBarEntry> points) {
+pw.Widget _feeMonthlyBars(
+  List<ReportBarEntry> points,
+  AppLocalizations localizations,
+) {
   if (!points.any((point) => point.hasData)) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 24),
-      child: pw.Text('No students to compare.'),
+      child: pw.Text(localizations.noStudentsToCompare),
     );
   }
   final maxCount = points.fold<double>(
@@ -376,7 +453,7 @@ pw.Widget _feeMonthlyBars(List<ReportBarEntry> points) {
       ),
       datasets: [
         pw.BarDataSet<pw.PointChartValue>(
-          legend: 'Paid',
+          legend: localizations.paid,
           color: PdfColors.teal,
           width: 2,
           offset: -3,
@@ -389,7 +466,7 @@ pw.Widget _feeMonthlyBars(List<ReportBarEntry> points) {
           ],
         ),
         pw.BarDataSet<pw.PointChartValue>(
-          legend: 'Unpaid',
+          legend: localizations.unpaid,
           color: PdfColors.red,
           width: 2,
           offset: 3,
@@ -424,7 +501,10 @@ pw.Widget _summaryTable(List<List<String>> rows) {
   );
 }
 
-pw.Widget _attendanceHistoryTable(List<DailyAttendanceEntry> entries) {
+pw.Widget _attendanceHistoryTable(
+  List<DailyAttendanceEntry> entries,
+  AppLocalizations localizations,
+) {
   return pw.Table(
     border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
     columnWidths: {
@@ -432,15 +512,15 @@ pw.Widget _attendanceHistoryTable(List<DailyAttendanceEntry> entries) {
       1: const pw.FlexColumnWidth(1),
     },
     children: [
-      _tableHeader(['Date', 'Status']),
+      _tableHeader([localizations.date, localizations.status]),
       for (final entry in entries)
         pw.TableRow(
           children: [
             _tableCell(_dateLabel(entry.date)),
             _tableCell(
               entry.status == null
-                  ? 'Unmarked'
-                  : _attendanceStatus(entry.status!),
+                  ? localizations.unmarked
+                  : _attendanceStatus(localizations, entry.status!),
             ),
           ],
         ),
@@ -448,7 +528,10 @@ pw.Widget _attendanceHistoryTable(List<DailyAttendanceEntry> entries) {
   );
 }
 
-pw.Widget _feeStatusesTable(List<StudentFeeStatus> statuses) {
+pw.Widget _feeStatusesTable(
+  List<StudentFeeStatus> statuses,
+  AppLocalizations localizations,
+) {
   return pw.Table(
     border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
     columnWidths: {
@@ -456,12 +539,16 @@ pw.Widget _feeStatusesTable(List<StudentFeeStatus> statuses) {
       1: const pw.FlexColumnWidth(1),
     },
     children: [
-      _tableHeader(['Student', 'Status']),
+      _tableHeader([localizations.studentSelector, localizations.status]),
       for (final status in statuses)
         pw.TableRow(
           children: [
             _tableCell(status.student.name),
-            _tableCell(status.status == FeeStatus.paid ? 'Paid' : 'Unpaid'),
+            _tableCell(
+              status.status == FeeStatus.paid
+                  ? localizations.paid
+                  : localizations.unpaid,
+            ),
           ],
         ),
     ],
@@ -495,37 +582,44 @@ PdfColor _pdfColor(ReportChartCategory category) => switch (category) {
   ReportChartCategory.leave => PdfColors.orange,
 };
 
-String _categoryName(ReportChartCategory category) => switch (category) {
-  ReportChartCategory.present => 'Present',
-  ReportChartCategory.absent => 'Absent',
-  ReportChartCategory.leave => 'Leave',
-  ReportChartCategory.paid => 'Paid',
-  ReportChartCategory.unpaid => 'Unpaid',
-  ReportChartCategory.attendancePercentage => 'Attendance',
+String _categoryName(
+  AppLocalizations localizations,
+  ReportChartCategory category,
+) => switch (category) {
+  ReportChartCategory.present => localizations.present,
+  ReportChartCategory.absent => localizations.absent,
+  ReportChartCategory.leave => localizations.leave,
+  ReportChartCategory.paid => localizations.paid,
+  ReportChartCategory.unpaid => localizations.unpaid,
+  ReportChartCategory.attendancePercentage => localizations.attendanceLabel,
 };
 
-String _attendanceStatus(AttendanceStatus status) => switch (status) {
-  AttendanceStatus.present => 'Present',
-  AttendanceStatus.absent => 'Absent',
-  AttendanceStatus.leave => 'Leave',
+String _attendanceStatus(
+  AppLocalizations localizations,
+  AttendanceStatus status,
+) => switch (status) {
+  AttendanceStatus.present => localizations.present,
+  AttendanceStatus.absent => localizations.absent,
+  AttendanceStatus.leave => localizations.leave,
 };
 
-String _monthLabel(DateTime month) {
-  const names = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${names[month.month - 1]} ${month.year}';
+String _monthLabel(AppLocalizations localizations, DateTime month) {
+  final monthName = switch (month.month) {
+    1 => localizations.monthJan,
+    2 => localizations.monthFeb,
+    3 => localizations.monthMar,
+    4 => localizations.monthApr,
+    5 => localizations.monthMay,
+    6 => localizations.monthJun,
+    7 => localizations.monthJul,
+    8 => localizations.monthAug,
+    9 => localizations.monthSep,
+    10 => localizations.monthOct,
+    11 => localizations.monthNov,
+    12 => localizations.monthDec,
+    _ => throw ArgumentError.value(month.month, 'month'),
+  };
+  return '$monthName ${month.year}';
 }
 
 String _monthKey(DateTime month) =>

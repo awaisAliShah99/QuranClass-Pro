@@ -10,6 +10,7 @@ import 'package:hifaz_tracker/features/home/presentation/home_screen.dart';
 import 'package:hifaz_tracker/features/reports/presentation/reports_screen.dart';
 import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/settings/presentation/settings_screen.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -31,6 +32,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
@@ -47,7 +49,7 @@ class _AppShellState extends State<AppShell> {
           for (final destination in AppDestination.values)
             NavigationDestination(
               icon: Icon(destination.icon),
-              label: destination.label,
+              label: destination.localizedLabel(localizations),
             ),
         ],
       ),

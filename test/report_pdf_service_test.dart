@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
@@ -10,6 +11,8 @@ import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:share_plus/share_plus.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('builds valid attendance and fees PDFs with report charts', () async {
     final service = ReportPdfService();
 
@@ -22,6 +25,22 @@ void main() {
     expect(utf8.decode(feeBytes.take(5).toList()), '%PDF-');
     expect(attendanceBytes.length, greaterThan(1000));
     expect(feeBytes.length, greaterThan(1000));
+  });
+
+  test('builds report PDFs using the selected Urdu locale', () async {
+    final service = ReportPdfService();
+
+    final attendanceBytes = await service.buildAttendancePdf(
+      _attendanceReport(),
+      locale: const Locale('ur'),
+    );
+    final feeBytes = await service.buildFeesPdf(
+      _feesReport(),
+      locale: const Locale('ur'),
+    );
+
+    expect(utf8.decode(attendanceBytes.take(5).toList()), '%PDF-');
+    expect(utf8.decode(feeBytes.take(5).toList()), '%PDF-');
   });
 
   test('empty reports produce valid PDFs with chart empty states', () async {
@@ -55,15 +74,18 @@ void main() {
       );
       addTearDown(() => directory.delete(recursive: true));
       String? savedPath;
+      String? saveDialogTitle;
       String? sharedName;
       var sharedPdfLength = 0;
       final service = ReportPdfService(
-        saveHandler: ({required fileName, required bytes}) async {
-          final file = File('${directory.path}\\$fileName');
-          await file.writeAsBytes(bytes);
-          savedPath = file.path;
-          return file.uri;
-        },
+        saveHandler:
+            ({required fileName, required bytes, required dialogTitle}) async {
+              saveDialogTitle = dialogTitle;
+              final file = File('${directory.path}\\$fileName');
+              await file.writeAsBytes(bytes);
+              savedPath = file.path;
+              return file.uri;
+            },
         shareHandler: ({required fileName, required bytes}) async {
           sharedName = fileName;
           sharedPdfLength = bytes.length;
@@ -76,6 +98,7 @@ void main() {
       final savedBytes = await File(savedPath!).readAsBytes();
 
       expect(uri, isNotNull);
+      expect(saveDialogTitle, 'Save PDF report');
       expect(savedBytes.take(5), [37, 80, 68, 70, 45]);
       expect(shared.status, ShareResultStatus.success);
       expect(sharedName, contains('fees_'));

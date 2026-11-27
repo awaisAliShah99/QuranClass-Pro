@@ -5,6 +5,7 @@ import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:hifaz_tracker/features/students/presentation/widgets/student_form_dialog.dart';
 import 'package:hifaz_tracker/features/students/presentation/widgets/student_list_item.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -15,6 +16,7 @@ class HomeScreen extends StatelessWidget {
     final name = context.watch<HafizProfileController>().name!;
     final studentController = context.watch<StudentController>();
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
 
     return SafeArea(
       child: LayoutBuilder(
@@ -29,7 +31,7 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Welcome, $name',
+                    localizations.welcomeName(name),
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
@@ -42,14 +44,15 @@ class HomeScreen extends StatelessWidget {
                     onPressed: () =>
                         _showStudentDialog(context, studentController),
                     icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('Add Student'),
+                    label: Text(localizations.addStudent),
                   ),
                   const SizedBox(height: 20),
-                  Text('Students', style: theme.textTheme.titleLarge),
+                  Text(localizations.students, style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
-                    '${studentController.students.length} '
-                    '${studentController.students.length == 1 ? 'student' : 'students'}',
+                    localizations.studentCount(
+                      studentController.students.length,
+                    ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(
                         alpha: 0.72,
@@ -85,7 +88,10 @@ class HomeScreen extends StatelessWidget {
                   if (studentController.errorMessage != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      studentController.errorMessage!,
+                      _studentErrorMessage(
+                        localizations,
+                        studentController.errorMessage!,
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -127,12 +133,14 @@ class HomeScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Student'),
-          content: Text('Delete ${student.name}?'),
+          title: Text(AppLocalizations.of(context)!.deleteStudentTitle),
+          content: Text(
+            AppLocalizations.of(context)!.deleteStudentQuestion(student.name),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context)!.cancel),
             ),
             FilledButton(
               key: const ValueKey('confirmStudentDeleteButton'),
@@ -140,7 +148,7 @@ class HomeScreen extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(dialogContext).colorScheme.error,
               ),
-              child: const Text('Delete'),
+              child: Text(AppLocalizations.of(context)!.delete),
             ),
           ],
         );
@@ -169,10 +177,13 @@ class _EmptyStudents extends StatelessWidget {
           children: [
             Icon(Icons.people_outline, size: 48, color: colors.primary),
             const SizedBox(height: 12),
-            Text('No students yet', style: theme.textTheme.titleMedium),
+            Text(
+              AppLocalizations.of(context)!.noStudentsYet,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
             Text(
-              'Add your first student to get started',
+              AppLocalizations.of(context)!.addFirstStudent,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurface.withValues(alpha: 0.72),
@@ -182,11 +193,23 @@ class _EmptyStudents extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Add Student'),
+              label: Text(AppLocalizations.of(context)!.addStudent),
             ),
           ],
         ),
       ),
     );
   }
+
 }
+
+String _studentErrorMessage(
+  AppLocalizations localizations,
+  String message,
+) => switch (message) {
+  'Could not load students.' => localizations.couldNotLoadStudents,
+  'Could not add the student.' => localizations.couldNotAddStudent,
+  'Could not update the student.' => localizations.couldNotUpdateStudent,
+  'Could not delete the student.' => localizations.couldNotDeleteStudent,
+  _ => message,
+};

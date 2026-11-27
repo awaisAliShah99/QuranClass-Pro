@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -46,6 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final localizations = AppLocalizations.of(context)!;
 
     return Scaffold(
       body: SafeArea(
@@ -81,13 +83,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 28),
                         Text(
-                          'Welcome to Hifaz Tracker',
+                          localizations.welcomeToApp,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Let’s get started. What should we call you?',
+                          localizations.onboardingIntroduction,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurface.withValues(alpha: 0.72),
@@ -100,15 +102,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           autofocus: true,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'Your name',
-                            hintText: 'Enter your name',
+                          decoration: InputDecoration(
+                            labelText: localizations.yourName,
+                            hintText: localizations.enterYourName,
                             prefixIcon: Icon(Icons.person_outline),
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
-                          validator: (value) => value?.trim().isNotEmpty == true
+                          validator: (value) =>
+                              value?.trim().isNotEmpty == true
                               ? null
-                              : 'Name is required',
+                              : localizations.nameIsRequired,
                           onFieldSubmitted: (_) => _continue(),
                         ),
                         const SizedBox(height: 20),
@@ -123,7 +126,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('Continue'),
+                              : Text(localizations.continueLabel),
                         ),
                       ],
                     ),

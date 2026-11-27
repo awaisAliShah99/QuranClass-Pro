@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:hifaz_tracker/app/app.dart';
+import 'package:hifaz_tracker/app/navigation/app_shell.dart';
+import 'package:hifaz_tracker/core/preferences/settings_preferences_repository.dart';
+import 'package:hifaz_tracker/core/theme/app_theme_controller.dart';
 import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_controller.dart';
 import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
@@ -11,7 +14,9 @@ import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profi
 import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
 import 'package:hifaz_tracker/features/reports/presentation/widgets/report_charts.dart';
+import 'package:hifaz_tracker/features/settings/presentation/state/app_locale_controller.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<HifazTrackerApp> _createApp({
@@ -25,6 +30,11 @@ Future<HifazTrackerApp> _createApp({
     initialName == null ? {} : {'hafiz_name': initialName},
   );
   final preferences = await SharedPreferences.getInstance();
+  final settingsRepository = SettingsPreferencesRepository(preferences);
+  final themeController = AppThemeController(settingsRepository);
+  await themeController.load();
+  final localeController = AppLocaleController(settingsRepository);
+  await localeController.load();
   final controller = HafizProfileController(
     HafizProfileRepository(preferences),
   );
@@ -32,6 +42,8 @@ Future<HifazTrackerApp> _createApp({
   final selectedStudentController =
       studentController ?? StudentController.empty();
   return HifazTrackerApp(
+    themeController: themeController,
+    localeController: localeController,
     profileController: controller,
     studentController: selectedStudentController,
     attendanceController: attendanceController ?? AttendanceController.empty(),
@@ -43,8 +55,16 @@ Future<HifazTrackerApp> _createApp({
 Future<HifazTrackerApp> _createAppFromProfile(
   HafizProfileController profileController,
 ) async {
+  final preferences = await SharedPreferences.getInstance();
+  final settingsRepository = SettingsPreferencesRepository(preferences);
+  final themeController = AppThemeController(settingsRepository);
+  await themeController.load();
+  final localeController = AppLocaleController(settingsRepository);
+  await localeController.load();
   final studentController = StudentController.empty();
   return HifazTrackerApp(
+    themeController: themeController,
+    localeController: localeController,
     profileController: profileController,
     studentController: studentController,
     attendanceController: AttendanceController.empty(),
@@ -102,6 +122,7 @@ void main() {
         ThemeMode.light => 'Light',
         ThemeMode.system => 'System',
       };
+      await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
 
@@ -110,6 +131,58 @@ void main() {
         mode,
       );
     }
+  });
+
+  testWidgets('settings updates language throughout the app and enables RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
+
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Settings')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Urdu'));
+    await tester.tap(find.text('Urdu'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ترتیبات'), findsWidgets);
+    expect(
+      Directionality.of(tester.element(find.byType(AppShell))),
+      TextDirection.rtl,
+    );
+
+    final urduNavigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: urduNavigationBar, matching: find.text('ہوم')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('خوش آمدید، Hafiz'), findsOneWidget);
+    expect(find.text('طالب علم شامل کریں'), findsWidgets);
+  });
+
+  testWidgets('settings theme selection immediately applies app theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Settings')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(
+      Theme.of(tester.element(find.byType(AppShell))).brightness,
+      Brightness.dark,
+    );
   });
 
   testWidgets('attendance marks students and displays their history', (
@@ -274,6 +347,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ListView(
             padding: const EdgeInsets.all(12),
@@ -368,6 +443,8 @@ void main() {
     Future<void> pumpFeeChart() async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ReportBarChart(
               title: 'Paid and Unpaid · recent 12 months',
@@ -462,6 +539,27 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Welcome, Hafiz Yusuf'), findsOneWidget);
+  });
+
+  testWidgets('settings validates a blank name without changing the profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _createApp(initialName: 'Hafiz Ahmad'));
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Settings')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('settingsNameField')), '');
+    await tester.tap(find.byKey(const ValueKey('settingsSaveNameButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Name is required'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Home')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome, Hafiz Ahmad'), findsOneWidget);
   });
 
   testWidgets('adds, edits, and deletes a student on Home', (tester) async {

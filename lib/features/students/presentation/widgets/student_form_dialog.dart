@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:hifaz_tracker/features/students/domain/student.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class StudentFormDialog extends StatefulWidget {
   const StudentFormDialog({required this.onSave, this.student, super.key});
@@ -48,8 +49,11 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.student != null;
+    final localizations = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text(isEditing ? 'Edit Student' : 'Add Student'),
+      title: Text(
+        isEditing ? localizations.editStudent : localizations.addStudent,
+      ),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -58,21 +62,22 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Student name',
-            hintText: 'Enter student name',
+          decoration: InputDecoration(
+            labelText: localizations.studentName,
+            hintText: localizations.enterStudentName,
             prefixIcon: Icon(Icons.person_outline),
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
           ),
-          validator: (value) =>
-              value?.trim().isNotEmpty == true ? null : 'Name is required',
+          validator: (value) => value?.trim().isNotEmpty == true
+              ? null
+              : localizations.nameIsRequired,
           onFieldSubmitted: (_) => _save(),
         ),
       ),
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(localizations.cancel),
         ),
         FilledButton(
           key: const ValueKey('studentFormSaveButton'),
@@ -83,7 +88,7 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(isEditing ? 'Save' : 'Add'),
+              : Text(isEditing ? localizations.save : localizations.add),
         ),
       ],
     );

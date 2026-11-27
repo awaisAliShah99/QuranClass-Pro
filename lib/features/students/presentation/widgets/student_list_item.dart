@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:hifaz_tracker/features/students/domain/student.dart';
+import 'package:hifaz_tracker/l10n/app_localizations.dart';
 
 class StudentListItem extends StatelessWidget {
   const StudentListItem({
@@ -17,6 +18,7 @@ class StudentListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final localizations = AppLocalizations.of(context)!;
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -30,13 +32,13 @@ class StudentListItem extends StatelessWidget {
           children: [
             IconButton(
               key: ValueKey('studentEditButton-${student.id}'),
-              tooltip: 'Edit ${student.name}',
+              tooltip: localizations.editStudentNamed(student.name),
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),
             ),
             IconButton(
               key: ValueKey('studentDeleteButton-${student.id}'),
-              tooltip: 'Delete ${student.name}',
+              tooltip: localizations.deleteStudentNamed(student.name),
               onPressed: onDelete,
               icon: Icon(Icons.delete_outline, color: colors.error),
             ),
