@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/app/app.dart';
 import 'package:hifaz_tracker/features/attendance/domain/attendance.dart';
 import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_controller.dart';
+import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
+import 'package:hifaz_tracker/features/fees/presentation/state/fee_controller.dart';
 import 'package:hifaz_tracker/features/onboarding/data/hafiz_profile_repository.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
@@ -12,6 +14,7 @@ Future<HifazTrackerApp> _createApp({
   String? initialName,
   StudentController? studentController,
   AttendanceController? attendanceController,
+  FeeController? feeController,
 }) async {
   SharedPreferences.setMockInitialValues(
     initialName == null ? {} : {'hafiz_name': initialName},
@@ -27,6 +30,7 @@ Future<HifazTrackerApp> _createApp({
     profileController: controller,
     studentController: selectedStudentController,
     attendanceController: attendanceController ?? AttendanceController.empty(),
+    feeController: feeController ?? FeeController.empty(),
   );
 }
 
@@ -38,6 +42,7 @@ Future<HifazTrackerApp> _createAppFromProfile(
     profileController: profileController,
     studentController: studentController,
     attendanceController: AttendanceController.empty(),
+    feeController: FeeController.empty(),
   );
 }
 
@@ -164,6 +169,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ali attendance history'), findsOneWidget);
     expect(find.text('Absent'), findsWidgets);
+  });
+
+  testWidgets('fees defaults to unpaid and saves monthly status', (
+    tester,
+  ) async {
+    final students = StudentController.empty();
+    await students.addStudent('Ali');
+    final fees = FeeController.empty();
+    await fees.selectMonth(DateTime.now());
+
+    await tester.pumpWidget(
+      await _createApp(
+        initialName: 'Hafiz',
+        studentController: students,
+        feeController: fees,
+      ),
+    );
+
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Fees')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('feesScreenTitle')), findsOneWidget);
+    expect(find.text('Ali'), findsOneWidget);
+    expect(find.text('Unpaid'), findsWidgets);
+    expect(find.byIcon(Icons.cancel), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<FeeStatus>),
+        matching: find.text('Paid'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(fees.statuses[students.students.single.id], FeeStatus.paid);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('feesPreviousMonthButton')));
+    await tester.pumpAndSettle();
+    expect(fees.statuses, isEmpty);
+    expect(find.text('Unpaid'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('feesNextMonthButton')));
+    await tester.pumpAndSettle();
+    expect(fees.statuses[students.students.single.id], FeeStatus.paid);
+
+    await tester.tap(find.byTooltip('Fee history for Ali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali fee history'), findsOneWidget);
   });
 
   testWidgets('lays out the app at a narrow phone width', (tester) async {
