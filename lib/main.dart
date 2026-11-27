@@ -9,6 +9,8 @@ import 'features/fees/data/fee_repository.dart';
 import 'features/fees/presentation/state/fee_controller.dart';
 import 'features/onboarding/data/hafiz_profile_repository.dart';
 import 'features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'features/reports/data/reports_repository.dart';
+import 'features/reports/presentation/state/reports_controller.dart';
 import 'features/students/data/student_repository.dart';
 import 'features/students/presentation/state/student_controller.dart';
 
@@ -27,6 +29,13 @@ Future<void> main() async {
     AttendanceRepository(database),
   );
   final feeController = FeeController(FeeRepository(database));
+  final reportsController = ReportsController(
+    ReportsRepository(
+      students: StudentRepository(database),
+      attendance: AttendanceRepository(database),
+      fees: FeeRepository(database),
+    ),
+  );
 
   runApp(
     HifazTrackerApp(
@@ -34,6 +43,7 @@ Future<void> main() async {
       studentController: studentController,
       attendanceController: attendanceController,
       feeController: feeController,
+      reportsController: reportsController,
     ),
   );
 }

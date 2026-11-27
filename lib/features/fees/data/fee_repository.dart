@@ -16,6 +16,19 @@ class FeeRepository {
     return rows.map(FeeRecord.fromMap).toList();
   }
 
+  Future<List<FeeRecord>> getForMonthRange({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async {
+    final rows = await _database.query(
+      'fee_records',
+      where: 'fee_month >= ? AND fee_month < ?',
+      whereArgs: [feeMonthKey(startInclusive), feeMonthKey(endExclusive)],
+      orderBy: 'fee_month ASC, student_id ASC',
+    );
+    return rows.map(FeeRecord.fromMap).toList();
+  }
+
   Future<List<FeeRecord>> getForStudent(int studentId) async {
     final rows = await _database.query(
       'fee_records',

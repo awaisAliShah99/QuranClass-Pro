@@ -7,6 +7,9 @@ import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
 import 'package:hifaz_tracker/features/fees/presentation/state/fee_controller.dart';
 import 'package:hifaz_tracker/features/onboarding/data/hafiz_profile_repository.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
+import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
+import 'package:hifaz_tracker/features/reports/presentation/widgets/report_charts.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +18,7 @@ Future<HifazTrackerApp> _createApp({
   StudentController? studentController,
   AttendanceController? attendanceController,
   FeeController? feeController,
+  ReportsController? reportsController,
 }) async {
   SharedPreferences.setMockInitialValues(
     initialName == null ? {} : {'hafiz_name': initialName},
@@ -31,6 +35,7 @@ Future<HifazTrackerApp> _createApp({
     studentController: selectedStudentController,
     attendanceController: attendanceController ?? AttendanceController.empty(),
     feeController: feeController ?? FeeController.empty(),
+    reportsController: reportsController ?? ReportsController.empty(),
   );
 }
 
@@ -43,6 +48,7 @@ Future<HifazTrackerApp> _createAppFromProfile(
     studentController: studentController,
     attendanceController: AttendanceController.empty(),
     feeController: FeeController.empty(),
+    reportsController: ReportsController.empty(),
   );
 }
 
@@ -232,6 +238,95 @@ void main() {
     await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
     await tester.pumpAndSettle();
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reports empty state and charts fit a narrow screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(
+      find.descendant(of: navigationBar, matching: find.text('Reports')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No students yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Class'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total students'), findsOneWidget);
+    expect(
+      find.text('No students with low attendance this month.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Fees'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Add students to view monthly fees reports.'),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              ReportDoughnutChart(
+                title: 'Attendance',
+                slices: ReportChartData.attendanceDistribution(
+                  const AttendanceCountSummary(present: 2, absent: 1, leave: 1),
+                ),
+              ),
+              ReportBarChart(
+                title: 'Daily counts',
+                entries: const [
+                  ReportBarEntry(
+                    label: '1',
+                    hasData: true,
+                    values: {
+                      ReportChartCategory.present: 1,
+                      ReportChartCategory.absent: 0,
+                      ReportChartCategory.leave: 0,
+                    },
+                  ),
+                  ReportBarEntry(
+                    label: '2',
+                    hasData: true,
+                    values: {
+                      ReportChartCategory.present: 0,
+                      ReportChartCategory.absent: 1,
+                      ReportChartCategory.leave: 0,
+                    },
+                  ),
+                ],
+                categories: const [
+                  ReportChartCategory.present,
+                  ReportChartCategory.absent,
+                  ReportChartCategory.leave,
+                ],
+              ),
+              const ReportLineChart(
+                title: 'Monthly trend',
+                entries: [
+                  ReportLineEntry(label: 'Oct', value: 75),
+                  ReportLineEntry(label: 'Nov', value: null),
+                  ReportLineEntry(label: 'Dec', value: 50),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No chart data for this period.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

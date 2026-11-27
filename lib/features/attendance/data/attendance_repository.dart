@@ -26,6 +26,22 @@ class AttendanceRepository {
     return rows.map(Attendance.fromMap).toList();
   }
 
+  Future<List<Attendance>> getForDateRange({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async {
+    final rows = await _database.query(
+      'attendance',
+      where: 'attendance_date >= ? AND attendance_date < ?',
+      whereArgs: [
+        attendanceDateKey(startInclusive),
+        attendanceDateKey(endExclusive),
+      ],
+      orderBy: 'attendance_date ASC, student_id ASC',
+    );
+    return rows.map(Attendance.fromMap).toList();
+  }
+
   Future<Attendance> save({
     required int studentId,
     required DateTime date,

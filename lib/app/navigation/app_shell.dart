@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:hifaz_tracker/app/navigation/app_destination.dart';
 import 'package:hifaz_tracker/features/attendance/presentation/attendance_screen.dart';
 import 'package:hifaz_tracker/features/fees/presentation/fees_screen.dart';
 import 'package:hifaz_tracker/features/home/presentation/home_screen.dart';
 import 'package:hifaz_tracker/features/reports/presentation/reports_screen.dart';
+import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/settings/presentation/settings_screen.dart';
 
 class AppShell extends StatefulWidget {
@@ -35,6 +39,9 @@ class _AppShellState extends State<AppShell> {
           setState(() {
             _selectedIndex = index;
           });
+          if (index == AppDestination.reports.index) {
+            unawaited(context.read<ReportsController>().refresh());
+          }
         },
         destinations: [
           for (final destination in AppDestination.values)

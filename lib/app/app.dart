@@ -8,6 +8,7 @@ import 'package:hifaz_tracker/features/attendance/presentation/state/attendance_
 import 'package:hifaz_tracker/features/fees/presentation/state/fee_controller.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +18,7 @@ class HifazTrackerApp extends StatelessWidget {
     required this.studentController,
     required this.attendanceController,
     required this.feeController,
+    required this.reportsController,
     super.key,
   });
 
@@ -24,6 +26,7 @@ class HifazTrackerApp extends StatelessWidget {
   final StudentController studentController;
   final AttendanceController attendanceController;
   final FeeController feeController;
+  final ReportsController reportsController;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +35,7 @@ class HifazTrackerApp extends StatelessWidget {
       studentController: studentController,
       attendanceController: attendanceController,
       feeController: feeController,
+      reportsController: reportsController,
       child: Consumer<AppThemeController>(
         builder: (context, themeController, child) {
           return Consumer<HafizProfileController>(
