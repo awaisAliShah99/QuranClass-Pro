@@ -34,6 +34,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get nextDay => 'اگلا دن';
 
   @override
+  String get todayAttendanceSummary => 'آج کی حاضری کا خلاصہ';
+
+  @override
   String get addStudentsToRecordAttendance =>
       'حاضری درج کرنے کے لیے ہوم سے طلبہ شامل کریں۔';
 

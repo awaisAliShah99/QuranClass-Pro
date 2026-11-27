@@ -8,6 +8,7 @@
   "settings": "ترتیبات",
   "previousDay": "پچھلا دن",
   "nextDay": "اگلا دن",
+  "todayAttendanceSummary": "آج کی حاضری کا خلاصہ",
   "addStudentsToRecordAttendance": "حاضری درج کرنے کے لیے ہوم سے طلبہ شامل کریں۔",
   "attendanceHistoryFor": "{name} کی حاضری کی تاریخ",
   "present": "حاضر",

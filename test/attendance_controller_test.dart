@@ -13,6 +13,127 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   test(
+    'today summary loads explicit statuses and ignores other dates',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'hifaz_attendance_summary_',
+      );
+      try {
+        final database = await AppDatabase.open(
+          factory: databaseFactoryFfi,
+          filePath: path.join(directory.path, 'test.db'),
+        );
+        try {
+          final students = StudentRepository(database);
+          final attendance = AttendanceRepository(database);
+          final presentStudent = await students.insert('Present');
+          final absentStudent = await students.insert('Absent');
+          final leaveStudent = await students.insert('Leave');
+          final unmarkedStudent = await students.insert('Unmarked');
+          final today = dateOnly(DateTime.now());
+          final yesterday = today.subtract(const Duration(days: 1));
+
+          await attendance.save(
+            studentId: presentStudent.id,
+            date: today,
+            status: AttendanceStatus.present,
+          );
+          await attendance.save(
+            studentId: absentStudent.id,
+            date: today,
+            status: AttendanceStatus.absent,
+          );
+          await attendance.save(
+            studentId: leaveStudent.id,
+            date: today,
+            status: AttendanceStatus.leave,
+          );
+          await attendance.save(
+            studentId: unmarkedStudent.id,
+            date: yesterday,
+            status: AttendanceStatus.absent,
+          );
+
+          final controller = AttendanceController(attendance);
+          await Future.wait([
+            controller.ensureTodayLoaded(),
+            controller.ensureTodayLoaded(),
+          ]);
+          expect(controller.todayStatuses, {
+            presentStudent.id: AttendanceStatus.present,
+            absentStudent.id: AttendanceStatus.absent,
+            leaveStudent.id: AttendanceStatus.leave,
+          });
+          expect(
+            controller.todayStatuses!.containsKey(unmarkedStudent.id),
+            isFalse,
+          );
+
+          await controller.selectDate(today);
+          expect(
+            await controller.saveStatus(
+              presentStudent.id,
+              AttendanceStatus.absent,
+            ),
+            isTrue,
+          );
+          expect(controller.todayStatuses, {
+            presentStudent.id: AttendanceStatus.absent,
+            absentStudent.id: AttendanceStatus.absent,
+            leaveStudent.id: AttendanceStatus.leave,
+          });
+
+          await controller.selectDate(yesterday);
+          expect(
+            await controller.saveStatus(
+              unmarkedStudent.id,
+              AttendanceStatus.present,
+            ),
+            isTrue,
+          );
+          expect(controller.todayStatuses, {
+            presentStudent.id: AttendanceStatus.absent,
+            absentStudent.id: AttendanceStatus.absent,
+            leaveStudent.id: AttendanceStatus.leave,
+          });
+        } finally {
+          await database.close();
+        }
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    },
+  );
+
+  test(
+    'today summary represents no attendance as an empty status map',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'hifaz_empty_attendance_summary_',
+      );
+      try {
+        final database = await AppDatabase.open(
+          factory: databaseFactoryFfi,
+          filePath: path.join(directory.path, 'test.db'),
+        );
+        try {
+          final controller = AttendanceController(
+            AttendanceRepository(database),
+          );
+          await controller.ensureTodayLoaded();
+
+          expect(controller.todayStatuses, isEmpty);
+          expect(controller.todayErrorMessage, isNull);
+        } finally {
+          await database.close();
+        }
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    },
+  );
+
+  test(
     'selecting dates loads saved statuses and edits without duplicates',
     () async {
       final directory = await Directory.systemTemp.createTemp(

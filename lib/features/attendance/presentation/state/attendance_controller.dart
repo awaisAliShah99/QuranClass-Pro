@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:hifaz_tracker/features/attendance/data/attendance_repository.dart';
@@ -16,12 +18,68 @@ class AttendanceController extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   int _loadRequestId = 0;
+  Map<int, AttendanceStatus>? _todayStatuses;
+  String? _todayStatusesDateKey;
+  Future<Map<int, AttendanceStatus>>? _todayStatusesLoad;
+  String? _todayStatusesLoadDateKey;
+  Future<void>? _todayEnsureLoad;
+  String? _todayEnsureLoadDateKey;
+  bool _isTodayLoading = false;
+  String? _todayErrorMessage;
 
   DateTime get selectedDate => _selectedDate;
   Map<int, AttendanceStatus> get statuses => Map.unmodifiable(_statuses);
+  Map<int, AttendanceStatus>? get todayStatuses {
+    final todayKey = attendanceDateKey(DateTime.now());
+    final statuses = _todayStatuses;
+    if (_todayStatusesDateKey != todayKey || statuses == null) {
+      return null;
+    }
+    return Map<int, AttendanceStatus>.unmodifiable(statuses);
+  }
+
+  bool get isTodayLoading => _isTodayLoading;
+  String? get todayErrorMessage => _todayErrorMessage;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool isSaving(int studentId) => _savingStudentIds.contains(studentId);
+
+  Future<void> ensureTodayLoaded() {
+    final today = dateOnly(DateTime.now());
+    final todayKey = attendanceDateKey(today);
+    if (todayStatuses != null) {
+      return Future<void>.value();
+    }
+    if (_todayEnsureLoadDateKey == todayKey && _todayEnsureLoad != null) {
+      return _todayEnsureLoad!;
+    }
+
+    _isTodayLoading = true;
+    _todayErrorMessage = null;
+    notifyListeners();
+
+    late final Future<void> load;
+    load = _loadStatusesForDate(today)
+        .then<void>((statuses) {
+          _todayStatuses = statuses;
+          _todayStatusesDateKey = todayKey;
+          _todayErrorMessage = null;
+        })
+        .catchError((Object _) {
+          _todayErrorMessage = 'Could not load attendance.';
+        })
+        .whenComplete(() {
+          if (identical(_todayEnsureLoad, load)) {
+            _todayEnsureLoad = null;
+            _todayEnsureLoadDateKey = null;
+            _isTodayLoading = false;
+            notifyListeners();
+          }
+        });
+    _todayEnsureLoad = load;
+    _todayEnsureLoadDateKey = todayKey;
+    return load;
+  }
 
   Future<void> selectDate(DateTime date) async {
     final requestedDate = dateOnly(date);
@@ -33,19 +91,9 @@ class AttendanceController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final records = _repository == null
-          ? _localRecords.values
-                .where(
-                  (record) =>
-                      attendanceDateKey(record.date) ==
-                      attendanceDateKey(requestedDate),
-                )
-                .toList()
-          : await _repository.getForDate(requestedDate);
+      final statuses = await _loadStatusesForDate(requestedDate);
       if (requestId == _loadRequestId) {
-        _statuses = {
-          for (final record in records) record.studentId: record.status,
-        };
+        _statuses = statuses;
       }
     } catch (_) {
       if (requestId == _loadRequestId) {
@@ -81,6 +129,18 @@ class AttendanceController extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
+      final dateKey = attendanceDateKey(date);
+      final todayKey = attendanceDateKey(DateTime.now());
+      if (dateKey == todayKey &&
+          _todayStatusesLoadDateKey == todayKey &&
+          _todayStatusesLoad != null) {
+        try {
+          await _todayStatusesLoad;
+        } catch (_) {
+          // A failed summary load must not prevent saving attendance.
+        }
+      }
+
       final record = _repository == null
           ? _saveLocally(studentId, date, status)
           : await _repository.save(
@@ -88,8 +148,18 @@ class AttendanceController extends ChangeNotifier {
               date: date,
               status: status,
             );
-      if (attendanceDateKey(date) == attendanceDateKey(_selectedDate)) {
+      if (dateKey == attendanceDateKey(_selectedDate)) {
         _statuses = {..._statuses, studentId: record.status};
+      }
+      if (dateKey == todayKey) {
+        final cachedStatuses = todayStatuses;
+        if (cachedStatuses == null) {
+          _todayErrorMessage = null;
+          unawaited(ensureTodayLoaded());
+        } else {
+          _todayStatuses = {...cachedStatuses, studentId: record.status};
+          _todayErrorMessage = null;
+        }
       }
       return true;
     } catch (_) {
@@ -99,6 +169,50 @@ class AttendanceController extends ChangeNotifier {
       _savingStudentIds.remove(studentId);
       notifyListeners();
     }
+  }
+
+  Future<Map<int, AttendanceStatus>> _loadStatusesForDate(DateTime date) {
+    final dateKey = attendanceDateKey(date);
+    final todayKey = attendanceDateKey(DateTime.now());
+    if (dateKey != todayKey) {
+      return _queryStatuses(date);
+    }
+
+    if (_todayStatusesDateKey == dateKey && _todayStatuses != null) {
+      return Future.value(_todayStatuses);
+    }
+    if (_todayStatusesLoadDateKey == dateKey && _todayStatusesLoad != null) {
+      return _todayStatusesLoad!;
+    }
+
+    late final Future<Map<int, AttendanceStatus>> load;
+    load = _queryStatuses(date)
+        .then((statuses) {
+          _todayStatuses = statuses;
+          _todayStatusesDateKey = dateKey;
+          return statuses;
+        })
+        .whenComplete(() {
+          if (identical(_todayStatusesLoad, load)) {
+            _todayStatusesLoad = null;
+            _todayStatusesLoadDateKey = null;
+          }
+        });
+    _todayStatusesLoad = load;
+    _todayStatusesLoadDateKey = dateKey;
+    return load;
+  }
+
+  Future<Map<int, AttendanceStatus>> _queryStatuses(DateTime date) async {
+    final records = _repository == null
+        ? _localRecords.values
+              .where(
+                (record) =>
+                    attendanceDateKey(record.date) == attendanceDateKey(date),
+              )
+              .toList()
+        : await _repository.getForDate(date);
+    return {for (final record in records) record.studentId: record.status};
   }
 
   Attendance _saveLocally(

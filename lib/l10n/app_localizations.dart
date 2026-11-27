@@ -146,6 +146,12 @@ abstract class AppLocalizations {
   /// **'Next day'**
   String get nextDay;
 
+  /// No description provided for @todayAttendanceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Attendance Summary'**
+  String get todayAttendanceSummary;
+
   /// No description provided for @addStudentsToRecordAttendance.
   ///
   /// In en, this message translates to:

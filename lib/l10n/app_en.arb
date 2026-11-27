@@ -8,6 +8,7 @@
   "settings": "Settings",
   "previousDay": "Previous day",
   "nextDay": "Next day",
+  "todayAttendanceSummary": "Today's Attendance Summary",
   "addStudentsToRecordAttendance": "Add students from Home to record attendance.",
   "attendanceHistoryFor": "Attendance history for {name}",
   "@attendanceHistoryFor": {

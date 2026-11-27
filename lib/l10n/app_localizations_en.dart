@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextDay => 'Next day';
 
   @override
+  String get todayAttendanceSummary => 'Today\'s Attendance Summary';
+
+  @override
   String get addStudentsToRecordAttendance =>
       'Add students from Home to record attendance.';
 

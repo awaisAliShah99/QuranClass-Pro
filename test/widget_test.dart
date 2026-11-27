@@ -15,6 +15,7 @@ import 'package:hifaz_tracker/features/reports/presentation/state/reports_contro
 import 'package:hifaz_tracker/features/reports/domain/report_models.dart';
 import 'package:hifaz_tracker/features/reports/presentation/widgets/report_charts.dart';
 import 'package:hifaz_tracker/features/settings/presentation/state/app_locale_controller.dart';
+import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:hifaz_tracker/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,7 +74,178 @@ Future<HifazTrackerApp> _createAppFromProfile(
   );
 }
 
+class _HomeStudentController extends StudentController {
+  _HomeStudentController(List<Student> students)
+    : _students = List.of(students),
+      super.empty();
+
+  final List<Student> _students;
+
+  @override
+  List<Student> get students => List.unmodifiable(_students);
+
+  @override
+  bool get isLoading => false;
+
+  @override
+  String? get errorMessage => null;
+
+  void removeStudent(int id) {
+    _students.removeWhere((student) => student.id == id);
+    notifyListeners();
+  }
+}
+
 void main() {
+  testWidgets('Home shows and refreshes today attendance counts', (
+    tester,
+  ) async {
+    final createdAt = DateTime(2026);
+    final students = _HomeStudentController([
+      for (final entry in [
+        (id: 1, name: 'Present'),
+        (id: 2, name: 'Absent'),
+        (id: 3, name: 'Leave'),
+        (id: 4, name: 'Unmarked'),
+      ])
+        Student(
+          id: entry.id,
+          name: entry.name,
+          createdAt: createdAt,
+          updatedAt: createdAt,
+        ),
+    ]);
+    final attendance = AttendanceController.empty();
+    final today = dateOnly(DateTime.now());
+    await attendance.selectDate(today);
+    await attendance.saveStatus(
+      students.students[0].id,
+      AttendanceStatus.present,
+    );
+    await attendance.saveStatus(
+      students.students[1].id,
+      AttendanceStatus.absent,
+    );
+    await attendance.saveStatus(
+      students.students[2].id,
+      AttendanceStatus.leave,
+    );
+    expect(attendance.todayStatuses?.values.toSet(), {
+      AttendanceStatus.present,
+      AttendanceStatus.absent,
+      AttendanceStatus.leave,
+    });
+
+    await tester.pumpWidget(
+      await _createApp(
+        initialName: 'Hafiz',
+        studentController: students,
+        attendanceController: attendance,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text("Today's Attendance Summary"), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendancePresentCount')),
+          )
+          .data,
+      '1',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendanceAbsentCount')),
+          )
+          .data,
+      '1',
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('todayAttendanceLeaveCount')))
+          .data,
+      '1',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendanceTotalStudents')),
+          )
+          .data,
+      '4',
+    );
+
+    expect(
+      await attendance.saveStatus(
+        students.students[0].id,
+        AttendanceStatus.absent,
+      ),
+      isTrue,
+    );
+    expect(
+      attendance.todayStatuses?[students.students[0].id],
+      AttendanceStatus.absent,
+    );
+    expect(
+      attendance.todayStatuses!.values
+          .where((status) => status == AttendanceStatus.absent)
+          .length,
+      2,
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendancePresentCount')),
+          )
+          .data,
+      '0',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendanceAbsentCount')),
+          )
+          .data,
+      '2',
+    );
+
+    await attendance.selectDate(today.subtract(const Duration(days: 1)));
+    await attendance.saveStatus(
+      students.students[3].id,
+      AttendanceStatus.present,
+    );
+    students.removeStudent(students.students[3].id);
+    await tester.pump();
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendancePresentCount')),
+          )
+          .data,
+      '0',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendanceAbsentCount')),
+          )
+          .data,
+      '2',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('todayAttendanceTotalStudents')),
+          )
+          .data,
+      '3',
+    );
+  });
+
   testWidgets('shows all primary navigation destinations', (tester) async {
     await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
 
@@ -160,6 +332,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('خوش آمدید، Hafiz'), findsOneWidget);
     expect(find.text('طالب علم شامل کریں'), findsWidgets);
+    expect(find.text('آج کی حاضری کا خلاصہ'), findsOneWidget);
   });
 
   testWidgets('settings theme selection immediately applies app theme', (
