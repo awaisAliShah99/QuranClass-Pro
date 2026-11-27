@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/students/domain/student.dart';
+import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
+import 'package:hifaz_tracker/features/students/presentation/widgets/student_form_dialog.dart';
+import 'package:hifaz_tracker/features/students/presentation/widgets/student_list_item.dart';
 import 'package:provider/provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -9,23 +13,177 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = context.watch<HafizProfileController>().name!;
+    final studentController = context.watch<StudentController>();
     final theme = Theme.of(context);
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Welcome, $name',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.6,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 44,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Welcome, $name',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    key: const ValueKey('homeAddStudentButton'),
+                    onPressed: () =>
+                        _showStudentDialog(context, studentController),
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    label: const Text('Add Student'),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Students', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${studentController.students.length} '
+                    '${studentController.students.length == 1 ? 'student' : 'students'}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.72,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (studentController.isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (studentController.students.isEmpty)
+                    _EmptyStudents(
+                      onAdd: () =>
+                          _showStudentDialog(context, studentController),
+                    )
+                  else
+                    for (final student in studentController.students)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: StudentListItem(
+                          student: student,
+                          onEdit: () => _showStudentDialog(
+                            context,
+                            studentController,
+                            student: student,
+                          ),
+                          onDelete: () => _confirmDelete(
+                            context,
+                            studentController,
+                            student,
+                          ),
+                        ),
+                      ),
+                  if (studentController.errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      studentController.errorMessage!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const Expanded(child: SizedBox.expand()),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showStudentDialog(
+    BuildContext context,
+    StudentController studentController, {
+    Student? student,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StudentFormDialog(
+          student: student,
+          onSave: (name) => student == null
+              ? studentController.addStudent(name)
+              : studentController.updateStudent(student.id, name),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    StudentController studentController,
+    Student student,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Student'),
+          content: Text('Delete ${student.name}?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey('confirmStudentDeleteButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete == true) {
+      await studentController.deleteStudent(student.id);
+    }
+  }
+}
+
+class _EmptyStudents extends StatelessWidget {
+  const _EmptyStudents({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Column(
+          children: [
+            Icon(Icons.people_outline, size: 48, color: colors.primary),
+            const SizedBox(height: 12),
+            Text('No students yet', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+              'Add your first student to get started',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.72),
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+              label: const Text('Add Student'),
+            ),
           ],
         ),
       ),

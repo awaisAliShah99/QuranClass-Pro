@@ -6,17 +6,24 @@ import 'package:hifaz_tracker/core/theme/app_theme.dart';
 import 'package:hifaz_tracker/core/theme/app_theme_controller.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:provider/provider.dart';
 
 class HifazTrackerApp extends StatelessWidget {
-  const HifazTrackerApp({required this.profileController, super.key});
+  const HifazTrackerApp({
+    required this.profileController,
+    required this.studentController,
+    super.key,
+  });
 
   final HafizProfileController profileController;
+  final StudentController studentController;
 
   @override
   Widget build(BuildContext context) {
     return AppProviders(
       profileController: profileController,
+      studentController: studentController,
       child: Consumer<AppThemeController>(
         builder: (context, themeController, child) {
           return Consumer<HafizProfileController>(

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/app/app.dart';
 import 'package:hifaz_tracker/features/onboarding/data/hafiz_profile_repository.dart';
 import 'package:hifaz_tracker/features/onboarding/presentation/state/hafiz_profile_controller.dart';
+import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<HifazTrackerApp> _createApp({String? initialName}) async {
@@ -14,7 +15,21 @@ Future<HifazTrackerApp> _createApp({String? initialName}) async {
     HafizProfileRepository(preferences),
   );
   await controller.load();
-  return HifazTrackerApp(profileController: controller);
+  final studentController = StudentController.empty();
+  return HifazTrackerApp(
+    profileController: controller,
+    studentController: studentController,
+  );
+}
+
+Future<HifazTrackerApp> _createAppFromProfile(
+  HafizProfileController profileController,
+) async {
+  final studentController = StudentController.empty();
+  return HifazTrackerApp(
+    profileController: profileController,
+    studentController: studentController,
+  );
 }
 
 void main() {
@@ -103,9 +118,7 @@ void main() {
     );
     await initialController.load();
 
-    await tester.pumpWidget(
-      HifazTrackerApp(profileController: initialController),
-    );
+    await tester.pumpWidget(await _createAppFromProfile(initialController));
     expect(find.text('Welcome to Hifaz Tracker'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('onboardingContinueButton')));
@@ -126,9 +139,7 @@ void main() {
       HafizProfileRepository(preferences),
     );
     await returningController.load();
-    await tester.pumpWidget(
-      HifazTrackerApp(profileController: returningController),
-    );
+    await tester.pumpWidget(await _createAppFromProfile(returningController));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Hifaz Tracker'), findsNothing);
     expect(find.text('Welcome, Hafiz Ahmad'), findsOneWidget);
@@ -154,5 +165,49 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Welcome, Hafiz Yusuf'), findsOneWidget);
+  });
+
+  testWidgets('adds, edits, and deletes a student on Home', (tester) async {
+    await tester.pumpWidget(await _createApp(initialName: 'Hafiz'));
+
+    expect(find.text('No students yet'), findsOneWidget);
+    expect(find.text('0 students'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('homeAddStudentButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('studentFormSaveButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Name is required'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('studentNameField')),
+      '  Ahmad Ali  ',
+    );
+    await tester.tap(find.byKey(const ValueKey('studentFormSaveButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ahmad Ali'), findsOneWidget);
+    expect(find.text('1 student'), findsOneWidget);
+    expect(find.text('No students yet'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('studentNameField')),
+      'Ahmad Raza',
+    );
+    await tester.tap(find.byKey(const ValueKey('studentFormSaveButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ahmad Raza'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Student'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirmStudentDeleteButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No students yet'), findsOneWidget);
+    expect(find.text('0 students'), findsOneWidget);
   });
 }
