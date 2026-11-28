@@ -26,6 +26,7 @@ class ReportsController extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   int _loadRequestId = 0;
+  int _cacheGeneration = 0;
 
   DateTime get selectedMonth => _selectedMonth;
   ReportsSection get selectedSection => _selectedSection;
@@ -41,6 +42,9 @@ class ReportsController extends ChangeNotifier {
   DateTime get currentMonth => ReportCalculator.normalizeMonth(DateTime.now());
 
   void removeStudentCache(int studentId) {
+    _cacheGeneration++;
+    _loadRequestId++;
+    _isLoading = false;
     final studentsChanged = _students.any((student) => student.id == studentId);
     if (studentsChanged) {
       _students = _students
@@ -64,18 +68,18 @@ class ReportsController extends ChangeNotifier {
           .toList(growable: false);
     }
 
-    if (!studentsChanged && !attendanceChanged && !feesChanged) {
-      return;
+    if (studentsChanged || attendanceChanged || feesChanged) {
+      if (!_students.any((student) => student.id == _selectedStudentId)) {
+        _selectedStudentId = _students.isEmpty ? null : _students.first.id;
+      }
+      _rebuildReports(DateTime.now());
     }
-    if (!_students.any((student) => student.id == _selectedStudentId)) {
-      _selectedStudentId = _students.isEmpty ? null : _students.first.id;
-    }
-    _rebuildReports(DateTime.now());
     notifyListeners();
   }
 
   Future<void> refresh() async {
     final requestId = ++_loadRequestId;
+    final generation = _cacheGeneration;
     final now = DateTime.now();
     final month = ReportCalculator.normalizeMonth(now);
     final start = ReportCalculator.historyStart(month);
@@ -94,7 +98,7 @@ class ReportsController extends ChangeNotifier {
         startInclusive: start,
         endExclusive: end,
       );
-      if (requestId != _loadRequestId) {
+      if (requestId != _loadRequestId || generation != _cacheGeneration) {
         return;
       }
 

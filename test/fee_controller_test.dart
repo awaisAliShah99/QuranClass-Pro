@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/core/database/app_database.dart';
 import 'package:hifaz_tracker/features/fees/data/fee_repository.dart';
@@ -67,4 +69,83 @@ void main() {
       expect(controller.statuses.containsKey(1), isFalse);
     },
   );
+
+  test('deletion invalidates an in-flight fee month load', () async {
+    final monthLoad = Completer<List<FeeRecord>>();
+    final database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      filePath: inMemoryDatabasePath,
+    );
+    try {
+      final repository = _DelayedFeeRepository(database, monthLoad: monthLoad);
+      final controller = FeeController(repository);
+
+      final load = controller.selectMonth(DateTime(2026, 11));
+      controller.removeStudentCache(1);
+      monthLoad.complete([
+        _feeRecord(1, FeeStatus.paid),
+        _feeRecord(2, FeeStatus.unpaid),
+      ]);
+      await load;
+
+      expect(controller.statuses.containsKey(1), isFalse);
+    } finally {
+      await database.close();
+    }
+  });
+
+  test('deletion invalidates an in-flight fee status save', () async {
+    final saveLoad = Completer<FeeRecord>();
+    final database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      filePath: inMemoryDatabasePath,
+    );
+    try {
+      final repository = _DelayedFeeRepository(database, saveLoad: saveLoad);
+      final controller = FeeController(repository);
+
+      final save = controller.saveStatus(1, FeeStatus.paid);
+      controller.removeStudentCache(1);
+      saveLoad.complete(_feeRecord(1, FeeStatus.paid));
+      expect(await save, isTrue);
+
+      expect(controller.statuses.containsKey(1), isFalse);
+    } finally {
+      await database.close();
+    }
+  });
+}
+
+FeeRecord _feeRecord(int studentId, FeeStatus status) {
+  final month = DateTime(2026, 11);
+  return FeeRecord(
+    id: studentId,
+    studentId: studentId,
+    month: month,
+    status: status,
+    createdAt: month,
+    updatedAt: month,
+  );
+}
+
+class _DelayedFeeRepository extends FeeRepository {
+  _DelayedFeeRepository(super.database, {this.monthLoad, this.saveLoad});
+
+  final Completer<List<FeeRecord>>? monthLoad;
+  final Completer<FeeRecord>? saveLoad;
+
+  @override
+  Future<List<FeeRecord>> getForMonth(DateTime month) {
+    return monthLoad?.future ?? super.getForMonth(month);
+  }
+
+  @override
+  Future<FeeRecord> save({
+    required int studentId,
+    required DateTime month,
+    required FeeStatus status,
+  }) {
+    return saveLoad?.future ??
+        super.save(studentId: studentId, month: month, status: status);
+  }
 }

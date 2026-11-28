@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -205,4 +206,116 @@ void main() {
       }
     },
   );
+
+  test('deletion invalidates an in-flight attendance date load', () async {
+    final dateLoad = Completer<List<Attendance>>();
+    final database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      filePath: inMemoryDatabasePath,
+    );
+    try {
+      final repository = _DelayedAttendanceRepository(
+        database,
+        dateLoad: dateLoad,
+      );
+      final controller = AttendanceController(repository);
+
+      final load = controller.selectDate(DateTime(2026, 11, 27));
+      controller.removeStudentCache(1);
+      dateLoad.complete([
+        _attendanceRecord(1, AttendanceStatus.present),
+        _attendanceRecord(2, AttendanceStatus.absent),
+      ]);
+      await load;
+
+      expect(controller.statuses.containsKey(1), isFalse);
+    } finally {
+      await database.close();
+    }
+  });
+
+  test('deletion invalidates an in-flight attendance today load', () async {
+    final todayLoad = Completer<List<Attendance>>();
+    final database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      filePath: inMemoryDatabasePath,
+    );
+    try {
+      final repository = _DelayedAttendanceRepository(
+        database,
+        dateLoad: todayLoad,
+      );
+      final controller = AttendanceController(repository);
+
+      final load = controller.ensureTodayLoaded();
+      controller.removeStudentCache(1);
+      todayLoad.complete([
+        _attendanceRecord(1, AttendanceStatus.present),
+        _attendanceRecord(2, AttendanceStatus.leave),
+      ]);
+      await load;
+
+      expect(controller.todayStatuses?.containsKey(1) != true, isTrue);
+    } finally {
+      await database.close();
+    }
+  });
+
+  test('deletion invalidates an in-flight attendance status save', () async {
+    final saveLoad = Completer<Attendance>();
+    final database = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      filePath: inMemoryDatabasePath,
+    );
+    try {
+      final repository = _DelayedAttendanceRepository(
+        database,
+        saveLoad: saveLoad,
+      );
+      final controller = AttendanceController(repository);
+
+      final save = controller.saveStatus(1, AttendanceStatus.present);
+      controller.removeStudentCache(1);
+      saveLoad.complete(_attendanceRecord(1, AttendanceStatus.present));
+      expect(await save, isTrue);
+
+      expect(controller.statuses.containsKey(1), isFalse);
+    } finally {
+      await database.close();
+    }
+  });
+}
+
+Attendance _attendanceRecord(int studentId, AttendanceStatus status) {
+  final date = DateTime(2026, 11, 27);
+  return Attendance(
+    id: studentId,
+    studentId: studentId,
+    date: date,
+    status: status,
+    createdAt: date,
+    updatedAt: date,
+  );
+}
+
+class _DelayedAttendanceRepository extends AttendanceRepository {
+  _DelayedAttendanceRepository(super.database, {this.dateLoad, this.saveLoad});
+
+  final Completer<List<Attendance>>? dateLoad;
+  final Completer<Attendance>? saveLoad;
+
+  @override
+  Future<List<Attendance>> getForDate(DateTime date) {
+    return dateLoad?.future ?? super.getForDate(date);
+  }
+
+  @override
+  Future<Attendance> save({
+    required int studentId,
+    required DateTime date,
+    required AttendanceStatus status,
+  }) {
+    return saveLoad?.future ??
+        super.save(studentId: studentId, date: date, status: status);
+  }
 }

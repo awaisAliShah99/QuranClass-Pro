@@ -16,6 +16,7 @@ class FeeController extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   int _loadRequestId = 0;
+  int _cacheGeneration = 0;
 
   DateTime get selectedMonth => _selectedMonth;
   Map<int, FeeStatus> get statuses => Map.unmodifiable(_statuses);
@@ -24,23 +25,25 @@ class FeeController extends ChangeNotifier {
   bool isSaving(int studentId) => _savingStudentIds.contains(studentId);
 
   void removeStudentCache(int studentId) {
-    final statusesChanged = _statuses.remove(studentId) != null;
-    final localRecordsChanged = _localRecords.values.any(
+    _cacheGeneration++;
+    _loadRequestId++;
+    _isLoading = false;
+    _statuses.remove(studentId);
+    final hasLocalRecords = _localRecords.values.any(
       (record) => record.studentId == studentId,
     );
-    if (localRecordsChanged) {
+    if (hasLocalRecords) {
       _localRecords.removeWhere((key, record) => record.studentId == studentId);
     }
-    final savingChanged = _savingStudentIds.remove(studentId);
+    _savingStudentIds.remove(studentId);
 
-    if (statusesChanged || localRecordsChanged || savingChanged) {
-      notifyListeners();
-    }
+    notifyListeners();
   }
 
   Future<void> selectMonth(DateTime month) async {
     final requestedMonth = monthOnly(month);
     final requestId = ++_loadRequestId;
+    final generation = _cacheGeneration;
     _selectedMonth = requestedMonth;
     _statuses = {};
     _isLoading = true;
@@ -56,7 +59,7 @@ class FeeController extends ChangeNotifier {
                 )
                 .toList()
           : await _repository.getForMonth(requestedMonth);
-      if (requestId == _loadRequestId) {
+      if (requestId == _loadRequestId && generation == _cacheGeneration) {
         _statuses = {
           for (final record in records) record.studentId: record.status,
         };
@@ -90,6 +93,7 @@ class FeeController extends ChangeNotifier {
       return false;
     }
 
+    final generation = _cacheGeneration;
     final month = _selectedMonth;
     _savingStudentIds.add(studentId);
     _errorMessage = null;
@@ -102,7 +106,8 @@ class FeeController extends ChangeNotifier {
               month: month,
               status: status,
             );
-      if (feeMonthKey(month) == feeMonthKey(_selectedMonth)) {
+      if (generation == _cacheGeneration &&
+          feeMonthKey(month) == feeMonthKey(_selectedMonth)) {
         _statuses = {..._statuses, studentId: record.status};
       }
       return true;

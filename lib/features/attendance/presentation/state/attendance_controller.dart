@@ -18,6 +18,7 @@ class AttendanceController extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   int _loadRequestId = 0;
+  int _cacheGeneration = 0;
   Map<int, AttendanceStatus>? _todayStatuses;
   String? _todayStatusesDateKey;
   Future<Map<int, AttendanceStatus>>? _todayStatusesLoad;
@@ -45,33 +46,35 @@ class AttendanceController extends ChangeNotifier {
   bool isSaving(int studentId) => _savingStudentIds.contains(studentId);
 
   void removeStudentCache(int studentId) {
-    final statusesChanged = _statuses.remove(studentId) != null;
+    _cacheGeneration++;
+    _loadRequestId++;
+    _isLoading = false;
+    _todayStatusesLoad = null;
+    _todayStatusesLoadDateKey = null;
+    _todayEnsureLoad = null;
+    _todayEnsureLoadDateKey = null;
+    _isTodayLoading = false;
+    _statuses.remove(studentId);
     final currentTodayStatuses = _todayStatuses;
-    var todayStatusesChanged = false;
     if (currentTodayStatuses?.containsKey(studentId) == true) {
       _todayStatuses = Map<int, AttendanceStatus>.from(currentTodayStatuses!)
         ..remove(studentId);
-      todayStatusesChanged = true;
     }
-    final localRecordsChanged = _localRecords.values.any(
+    final hasLocalRecords = _localRecords.values.any(
       (record) => record.studentId == studentId,
     );
-    if (localRecordsChanged) {
+    if (hasLocalRecords) {
       _localRecords.removeWhere((key, record) => record.studentId == studentId);
     }
-    final savingChanged = _savingStudentIds.remove(studentId);
+    _savingStudentIds.remove(studentId);
 
-    if (statusesChanged ||
-        todayStatusesChanged ||
-        localRecordsChanged ||
-        savingChanged) {
-      notifyListeners();
-    }
+    notifyListeners();
   }
 
   Future<void> ensureTodayLoaded() {
     final today = dateOnly(DateTime.now());
     final todayKey = attendanceDateKey(today);
+    final generation = _cacheGeneration;
     if (todayStatuses != null) {
       return Future<void>.value();
     }
@@ -86,12 +89,16 @@ class AttendanceController extends ChangeNotifier {
     late final Future<void> load;
     load = _loadStatusesForDate(today)
         .then<void>((statuses) {
-          _todayStatuses = statuses;
-          _todayStatusesDateKey = todayKey;
-          _todayErrorMessage = null;
+          if (generation == _cacheGeneration) {
+            _todayStatuses = statuses;
+            _todayStatusesDateKey = todayKey;
+            _todayErrorMessage = null;
+          }
         })
         .catchError((Object _) {
-          _todayErrorMessage = 'Could not load attendance.';
+          if (generation == _cacheGeneration) {
+            _todayErrorMessage = 'Could not load attendance.';
+          }
         })
         .whenComplete(() {
           if (identical(_todayEnsureLoad, load)) {
@@ -109,6 +116,7 @@ class AttendanceController extends ChangeNotifier {
   Future<void> selectDate(DateTime date) async {
     final requestedDate = dateOnly(date);
     final requestId = ++_loadRequestId;
+    final generation = _cacheGeneration;
     _selectedDate = requestedDate;
     _statuses = {};
     _isLoading = true;
@@ -117,7 +125,7 @@ class AttendanceController extends ChangeNotifier {
 
     try {
       final statuses = await _loadStatusesForDate(requestedDate);
-      if (requestId == _loadRequestId) {
+      if (requestId == _loadRequestId && generation == _cacheGeneration) {
         _statuses = statuses;
       }
     } catch (_) {
@@ -149,6 +157,7 @@ class AttendanceController extends ChangeNotifier {
       return false;
     }
 
+    final generation = _cacheGeneration;
     final date = _selectedDate;
     _savingStudentIds.add(studentId);
     _errorMessage = null;
@@ -173,10 +182,11 @@ class AttendanceController extends ChangeNotifier {
               date: date,
               status: status,
             );
-      if (dateKey == attendanceDateKey(_selectedDate)) {
+      if (generation == _cacheGeneration &&
+          dateKey == attendanceDateKey(_selectedDate)) {
         _statuses = {..._statuses, studentId: record.status};
       }
-      if (dateKey == todayKey) {
+      if (generation == _cacheGeneration && dateKey == todayKey) {
         final cachedStatuses = todayStatuses;
         if (cachedStatuses == null) {
           _todayErrorMessage = null;
@@ -199,6 +209,7 @@ class AttendanceController extends ChangeNotifier {
   Future<Map<int, AttendanceStatus>> _loadStatusesForDate(DateTime date) {
     final dateKey = attendanceDateKey(date);
     final todayKey = attendanceDateKey(DateTime.now());
+    final generation = _cacheGeneration;
     if (dateKey != todayKey) {
       return _queryStatuses(date);
     }
@@ -213,8 +224,10 @@ class AttendanceController extends ChangeNotifier {
     late final Future<Map<int, AttendanceStatus>> load;
     load = _queryStatuses(date)
         .then((statuses) {
-          _todayStatuses = statuses;
-          _todayStatusesDateKey = dateKey;
+          if (generation == _cacheGeneration) {
+            _todayStatuses = statuses;
+            _todayStatusesDateKey = dateKey;
+          }
           return statuses;
         })
         .whenComplete(() {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifaz_tracker/core/database/app_database.dart';
 import 'package:hifaz_tracker/features/attendance/data/attendance_repository.dart';
@@ -7,6 +9,7 @@ import 'package:hifaz_tracker/features/fees/domain/fee_record.dart';
 import 'package:hifaz_tracker/features/reports/data/reports_repository.dart';
 import 'package:hifaz_tracker/features/reports/presentation/state/reports_controller.dart';
 import 'package:hifaz_tracker/features/students/data/student_repository.dart';
+import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -211,4 +214,46 @@ void main() {
       }
     },
   );
+
+  test('deletion invalidates an in-flight reports refresh', () async {
+    final studentsLoad = Completer<List<Student>>();
+    final repository = _DelayedReportsRepository(studentsLoad);
+    final controller = ReportsController(repository);
+    final now = DateTime(2026, 11, 27);
+    final deleted = Student(id: 1, name: 'Ali', createdAt: now, updatedAt: now);
+    final retained = Student(
+      id: 2,
+      name: 'Usman',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final refresh = controller.refresh();
+    controller.removeStudentCache(deleted.id);
+    studentsLoad.complete([deleted, retained]);
+    await refresh;
+
+    expect(controller.students.map((student) => student.id), isEmpty);
+  });
+}
+
+class _DelayedReportsRepository extends ReportsRepository {
+  _DelayedReportsRepository(this.studentsLoad) : super.empty();
+
+  final Completer<List<Student>> studentsLoad;
+
+  @override
+  Future<List<Student>> getStudents() => studentsLoad.future;
+
+  @override
+  Future<List<Attendance>> getAttendance({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async => const [];
+
+  @override
+  Future<List<FeeRecord>> getFees({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) async => const [];
 }
