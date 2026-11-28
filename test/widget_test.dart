@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -17,6 +19,7 @@ import 'package:hifaz_tracker/features/reports/presentation/widgets/report_chart
 import 'package:hifaz_tracker/features/settings/presentation/state/app_locale_controller.dart';
 import 'package:hifaz_tracker/features/students/domain/student.dart';
 import 'package:hifaz_tracker/features/students/presentation/state/student_controller.dart';
+import 'package:hifaz_tracker/features/students/presentation/widgets/student_form_dialog.dart';
 import 'package:hifaz_tracker/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -783,6 +786,57 @@ void main() {
 
     expect(find.text('No students yet'), findsOneWidget);
     expect(find.text('0 students'), findsOneWidget);
+  });
+
+  testWidgets('student form ignores repeated Done while saving', (
+    tester,
+  ) async {
+    final saveCompleter = Completer<bool>();
+    var saveCalls = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => StudentFormDialog(
+                    onSave: (_) {
+                      saveCalls++;
+                      return saveCompleter.future;
+                    },
+                  ),
+                );
+              },
+              child: const Text('Open student form'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open student form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('studentNameField')),
+      'Ahmad Ali',
+    );
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    expect(saveCalls, 1);
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    saveCompleter.complete(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('deleting a student prunes attendance and fee caches', (
