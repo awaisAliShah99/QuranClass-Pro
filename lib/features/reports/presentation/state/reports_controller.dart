@@ -40,6 +40,40 @@ class ReportsController extends ChangeNotifier {
       ReportCalculator.historyStart(DateTime.now());
   DateTime get currentMonth => ReportCalculator.normalizeMonth(DateTime.now());
 
+  void removeStudentCache(int studentId) {
+    final studentsChanged = _students.any((student) => student.id == studentId);
+    if (studentsChanged) {
+      _students = _students
+          .where((student) => student.id != studentId)
+          .toList(growable: false);
+    }
+    final attendanceChanged = _attendanceRecords.any(
+      (record) => record.studentId == studentId,
+    );
+    if (attendanceChanged) {
+      _attendanceRecords = _attendanceRecords
+          .where((record) => record.studentId != studentId)
+          .toList(growable: false);
+    }
+    final feesChanged = _feeRecords.any(
+      (record) => record.studentId == studentId,
+    );
+    if (feesChanged) {
+      _feeRecords = _feeRecords
+          .where((record) => record.studentId != studentId)
+          .toList(growable: false);
+    }
+
+    if (!studentsChanged && !attendanceChanged && !feesChanged) {
+      return;
+    }
+    if (!_students.any((student) => student.id == _selectedStudentId)) {
+      _selectedStudentId = _students.isEmpty ? null : _students.first.id;
+    }
+    _rebuildReports(DateTime.now());
+    notifyListeners();
+  }
+
   Future<void> refresh() async {
     final requestId = ++_loadRequestId;
     final now = DateTime.now();

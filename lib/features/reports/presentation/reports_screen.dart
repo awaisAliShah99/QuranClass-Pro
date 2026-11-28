@@ -24,16 +24,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
   bool _isExporting = false;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(context.read<ReportsController>().refresh());
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final controller = context.watch<ReportsController>();
     final theme = Theme.of(context);

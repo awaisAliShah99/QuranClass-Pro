@@ -23,6 +23,21 @@ class FeeController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool isSaving(int studentId) => _savingStudentIds.contains(studentId);
 
+  void removeStudentCache(int studentId) {
+    final statusesChanged = _statuses.remove(studentId) != null;
+    final localRecordsChanged = _localRecords.values.any(
+      (record) => record.studentId == studentId,
+    );
+    if (localRecordsChanged) {
+      _localRecords.removeWhere((key, record) => record.studentId == studentId);
+    }
+    final savingChanged = _savingStudentIds.remove(studentId);
+
+    if (statusesChanged || localRecordsChanged || savingChanged) {
+      notifyListeners();
+    }
+  }
+
   Future<void> selectMonth(DateTime month) async {
     final requestedMonth = monthOnly(month);
     final requestId = ++_loadRequestId;

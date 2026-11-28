@@ -134,6 +134,21 @@ void main() {
   );
 
   test(
+    'removing a deleted student clears attendance caches only for that student',
+    () async {
+      final controller = AttendanceController.empty();
+      await controller.saveStatus(1, AttendanceStatus.present);
+      await controller.saveStatus(2, AttendanceStatus.absent);
+
+      controller.removeStudentCache(1);
+
+      expect(controller.statuses, {2: AttendanceStatus.absent});
+      expect(controller.todayStatuses?[2], AttendanceStatus.absent);
+      expect(controller.todayStatuses?.containsKey(1), isFalse);
+    },
+  );
+
+  test(
     'selecting dates loads saved statuses and edits without duplicates',
     () async {
       final directory = await Directory.systemTemp.createTemp(

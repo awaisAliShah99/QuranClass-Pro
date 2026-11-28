@@ -94,6 +94,12 @@ class _HomeStudentController extends StudentController {
     _students.removeWhere((student) => student.id == id);
     notifyListeners();
   }
+
+  @override
+  Future<bool> deleteStudent(int id) async {
+    removeStudent(id);
+    return true;
+  }
 }
 
 void main() {
@@ -777,5 +783,54 @@ void main() {
 
     expect(find.text('No students yet'), findsOneWidget);
     expect(find.text('0 students'), findsOneWidget);
+  });
+
+  testWidgets('deleting a student prunes attendance and fee caches', (
+    tester,
+  ) async {
+    final now = DateTime(2026);
+    final deleted = Student(
+      id: 101,
+      name: 'Ali',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final retained = Student(
+      id: 202,
+      name: 'Usman',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final students = _HomeStudentController([deleted, retained]);
+    final attendance = AttendanceController.empty();
+    final fees = FeeController.empty();
+
+    await attendance.saveStatus(deleted.id, AttendanceStatus.present);
+    await attendance.saveStatus(retained.id, AttendanceStatus.absent);
+    await attendance.ensureTodayLoaded();
+    await fees.saveStatus(deleted.id, FeeStatus.paid);
+    await fees.saveStatus(retained.id, FeeStatus.unpaid);
+
+    await tester.pumpWidget(
+      await _createApp(
+        initialName: 'Hafiz',
+        studentController: students,
+        attendanceController: attendance,
+        feeController: fees,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('studentDeleteButton-${deleted.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirmStudentDeleteButton')));
+    await tester.pumpAndSettle();
+
+    expect(attendance.statuses.containsKey(deleted.id), isFalse);
+    expect(attendance.statuses[retained.id], AttendanceStatus.absent);
+    expect(attendance.todayStatuses?.containsKey(deleted.id), isFalse);
+    expect(attendance.todayStatuses?[retained.id], AttendanceStatus.absent);
+    expect(fees.statuses.containsKey(deleted.id), isFalse);
+    expect(fees.statuses[retained.id], FeeStatus.unpaid);
   });
 }

@@ -140,4 +140,75 @@ void main() {
     expect(controller.isLoading, isFalse);
     expect(controller.errorMessage, 'Could not load reports.');
   });
+
+  test(
+    'removing a deleted student rebuilds reports without that student',
+    () async {
+      final database = await AppDatabase.open(
+        factory: databaseFactoryFfi,
+        filePath: inMemoryDatabasePath,
+      );
+      try {
+        final students = StudentRepository(database);
+        final attendance = AttendanceRepository(database);
+        final fees = FeeRepository(database);
+        final deleted = await students.insert('Ali');
+        final retained = await students.insert('Usman');
+        final month = monthOnly(DateTime.now());
+
+        await attendance.save(
+          studentId: deleted.id,
+          date: month,
+          status: AttendanceStatus.present,
+        );
+        await attendance.save(
+          studentId: retained.id,
+          date: month,
+          status: AttendanceStatus.absent,
+        );
+        await fees.save(
+          studentId: deleted.id,
+          month: month,
+          status: FeeStatus.paid,
+        );
+        await fees.save(
+          studentId: retained.id,
+          month: month,
+          status: FeeStatus.unpaid,
+        );
+
+        final controller = ReportsController(
+          ReportsRepository(
+            students: students,
+            attendance: attendance,
+            fees: fees,
+          ),
+        );
+        await controller.refresh();
+
+        await students.delete(deleted.id);
+        controller.removeStudentCache(deleted.id);
+
+        expect(controller.students.map((student) => student.id), [retained.id]);
+        expect(
+          controller.overallReport!.studentMetrics.map(
+            (metric) => metric.student.id,
+          ),
+          [retained.id],
+        );
+        expect(
+          controller.feesReport!.studentStatuses.map(
+            (status) => status.student.id,
+          ),
+          [retained.id],
+        );
+        expect(controller.overallReport!.counts.present, 0);
+        expect(controller.overallReport!.counts.absent, 1);
+        expect(controller.feesReport!.counts.paid, 0);
+        expect(controller.feesReport!.counts.unpaid, 1);
+      } finally {
+        await database.close();
+      }
+    },
+  );
 }

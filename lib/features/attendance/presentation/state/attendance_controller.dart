@@ -44,6 +44,31 @@ class AttendanceController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool isSaving(int studentId) => _savingStudentIds.contains(studentId);
 
+  void removeStudentCache(int studentId) {
+    final statusesChanged = _statuses.remove(studentId) != null;
+    final currentTodayStatuses = _todayStatuses;
+    var todayStatusesChanged = false;
+    if (currentTodayStatuses?.containsKey(studentId) == true) {
+      _todayStatuses = Map<int, AttendanceStatus>.from(currentTodayStatuses!)
+        ..remove(studentId);
+      todayStatusesChanged = true;
+    }
+    final localRecordsChanged = _localRecords.values.any(
+      (record) => record.studentId == studentId,
+    );
+    if (localRecordsChanged) {
+      _localRecords.removeWhere((key, record) => record.studentId == studentId);
+    }
+    final savingChanged = _savingStudentIds.remove(studentId);
+
+    if (statusesChanged ||
+        todayStatusesChanged ||
+        localRecordsChanged ||
+        savingChanged) {
+      notifyListeners();
+    }
+  }
+
   Future<void> ensureTodayLoaded() {
     final today = dateOnly(DateTime.now());
     final todayKey = attendanceDateKey(today);

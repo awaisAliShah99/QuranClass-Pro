@@ -53,4 +53,18 @@ void main() {
       }
     },
   );
+
+  test(
+    'removing a deleted student clears fee cache only for that student',
+    () async {
+      final controller = FeeController.empty();
+      await controller.saveStatus(1, FeeStatus.paid);
+      await controller.saveStatus(2, FeeStatus.unpaid);
+
+      controller.removeStudentCache(1);
+
+      expect(controller.statuses, {2: FeeStatus.unpaid});
+      expect(controller.statuses.containsKey(1), isFalse);
+    },
+  );
 }
